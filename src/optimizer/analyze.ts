@@ -21,7 +21,7 @@ import { mortgageCapacity } from '../domain/mortgage';
 import { calculateRights } from '../domain/rights';
 import { validateInputs } from '../domain/validation';
 import { approvalMonthOf } from '../domain/transactions';
-import { levyPerRight, netMonthlyRentPerApartment, taxLoanRate } from '../domain/taxation';
+import { assessedLevy, levyPerRight, netMonthlyRentPerApartment, taxLoanRate } from '../domain/taxation';
 import type {
   EvidenceScope,
   Candidate,
@@ -563,7 +563,7 @@ export function analyzeProfile(
       housingBenefit: ev.plan.housingBenefitMonthly * monthsLiving,
     };
   }
-  const levies = config.rights.lotIds.map((lot) => calculateRights(A, config, lot).bettermentLevy * config.taxation.bettermentLevyFactor);
+  const levies = config.rights.lotIds.map((lot) => assessedLevy(calculateRights(A, config, lot), config));
 
   // Owner's acceptable price vs the developer's plausible price for surplus rights: overlap or not.
   for (const t of [...negotiationTargets]) {
@@ -716,6 +716,11 @@ export function analyzeProfile(
     landReferences,
     lotAssumed: ctx.info.lotAssumed,
     levyRangeAcrossLots: { min: Math.min(...levies), max: Math.max(...levies) },
+    levyJointOwnership: {
+      withDiscount: assessedLevy(ctx.info, config, config.taxation.tableJointOwnershipDiscount),
+      withoutDiscount: assessedLevy(ctx.info, config, 0),
+      discount: config.taxation.tableJointOwnershipDiscount,
+    },
     projection,
     nearMiss,
     capitalGaps,

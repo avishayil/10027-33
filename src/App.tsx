@@ -110,6 +110,8 @@ export default function App() {
   };
 
   const focus = result?.recommendation ?? result?.ranked[0] ?? null;
+  // The cost breakdown is useful even when nothing fits: show the conditional direction (or the first route).
+  const ledgerFocus = focus ?? result?.conditionalRecommendation?.result ?? result?.results[0] ?? null;
   // The configuration the analysis ran with (tax arrangement and offer terms), for the advanced cards.
   const analysisConfig = useMemo(() => {
     const base = withArrangement(PROJECT_CONFIG, engine.inputs.taxArrangement);
@@ -181,7 +183,7 @@ export default function App() {
                 <h2 className="section-title section-divider">פירוט ובדיקה</h2>
                 <WhyFits result={result} goal={(engine.analysis?.profile ?? profile!).goal} />
                 <StrategyComparison result={result} />
-                {focus && <CostLedger result={result} initial={focus} />}
+                {ledgerFocus && <CostLedger result={result} initial={ledgerFocus} />}
                 <AllocationTable result={result} />
                 {focus && <Financing result={result} r={focus} />}
                 <ScenarioComparison result={result} />

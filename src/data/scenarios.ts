@@ -16,6 +16,8 @@ export interface ScenarioParams {
   /** Months from delivery until a tenant pays (iteration 9 / D2). */
   rentStartDelayMonths: number;
   levyFactor: number;
+  /** Joint-ownership discount the levy assessment applies (adverse: not recognised). */
+  levyJointOwnershipDiscount: number;
   annualIndexation: number;
   /** Open-market price today (pre-approval), per original m². */
   immediateSalePricePerSqm: number;
@@ -39,6 +41,7 @@ export const PARAM_LABELS: Record<ScenarioParamKey, string> = {
   monthlyRent: 'שכר דירה',
   rentStartDelayMonths: 'זמן עד שהשכירות מתחילה',
   levyFactor: 'שומת היטל ההשבחה',
+  levyJointOwnershipDiscount: 'הכרה בהפחתת המושע בשומת ההיטל',
   annualIndexation: 'הצמדת עלויות בנייה',
   immediateSalePricePerSqm: 'מחיר מכירה מיידית בשוק',
   postApprovalLandValuePerSqm: 'שווי קרקע אחרי אישור (ועיכוב באישור)',
@@ -55,6 +58,7 @@ export function scenarioParams(config: ProjectConfig, id: ScenarioId): ScenarioP
       monthlyRent: 6500,
       rentStartDelayMonths: 0,
       levyFactor: 0.85,
+      levyJointOwnershipDiscount: config.taxation.tableJointOwnershipDiscount,
       annualIndexation: 0.01,
       // Highest reported parcel-33 deal in 10/2024–04/2026 (₪400,000 / 167 m²) — not the appraisal's allocation value.
       immediateSalePricePerSqm: 2395,
@@ -72,7 +76,10 @@ export function scenarioParams(config: ProjectConfig, id: ScenarioId): ScenarioP
       developerPriceFactor: 0.75,
       monthlyRent: 4500,
       rentStartDelayMonths: 3,
-      levyFactor: 1.25,
+      // The levy assessment does not recognise the 20% joint-ownership discount (≈ +35% on 167 m², lot 149) — replaces
+      // the earlier unexplained +25% multiplier.
+      levyFactor: 1,
+      levyJointOwnershipDiscount: 0,
       annualIndexation: 0.05,
       immediateSalePricePerSqm: 1647,
       postApprovalLandValuePerSqm: 5325,
@@ -87,6 +94,7 @@ export function scenarioParams(config: ProjectConfig, id: ScenarioId): ScenarioP
     monthlyRent: config.market.monthlyRentPerApartment,
     rentStartDelayMonths: config.market.rentStartDelayMonths,
     levyFactor: 1,
+    levyJointOwnershipDiscount: config.taxation.levyJointOwnershipDiscount,
     annualIndexation: config.construction.annualIndexation,
     immediateSalePricePerSqm: config.market.immediateLandSalePricePerSqm ?? config.market.immediateSaleReferencePerSqm,
     postApprovalLandValuePerSqm: config.market.postApprovalLandValuePerSqm,
@@ -115,7 +123,11 @@ export function applyScenarioParams(config: ProjectConfig, p: ScenarioParams): P
         pricePerOriginalSqm: config.market.developerRightsSaleScenario.pricePerOriginalSqm * p.developerPriceFactor,
       },
     },
-    taxation: { ...config.taxation, bettermentLevyFactor: config.taxation.bettermentLevyFactor * p.levyFactor },
+    taxation: {
+      ...config.taxation,
+      bettermentLevyFactor: config.taxation.bettermentLevyFactor * p.levyFactor,
+      levyJointOwnershipDiscount: p.levyJointOwnershipDiscount,
+    },
     // The tax-loan rate moves with the mortgage rate (both priced off prime).
     financing: {
       ...config.financing,

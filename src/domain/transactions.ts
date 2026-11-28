@@ -97,6 +97,7 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
     return Math.max(0, amount - basisPerEq * share) * config.taxation.indicativeCapitalGainsRate;
   };
   let heldLandValueAtHorizon = 0;
+  let combinationTaxBasis: TransactionPlan['combinationTaxBasis'] = null;
   let deferredLiabilities = 0;
 
   const out = (
@@ -254,6 +255,7 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
           profile,
           config,
         });
+        combinationTaxBasis = tax.basis;
         // The developer's part of the tax (net deal: all of it) is grossed up — the payment is itself consideration.
         const developerPaidTax = cgEntries(combinationSaleMonth, tax, 'מס שבח על שירותי הבנייה שמתקבלים (רזרבה)', { taxLoanEligible: true });
         // The developer's acquisition tax on the land it receives, on the full consideration including taxes it pays.
@@ -521,6 +523,7 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
     completionMonth: completion,
     rentCountsForRepayment,
     heldLandValueAtHorizon,
+    combinationTaxBasis,
     deferredLiabilities,
     preCompletionLandCollateral,
     postCompletionCollateral,

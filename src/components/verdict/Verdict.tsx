@@ -115,10 +115,18 @@ export function LevyCard({ result, r }: { result: DecisionResult; r: StrategyRes
           )}
         </dl>
       )}
+      {result.levyJointOwnership.withoutDiscount - result.levyJointOwnership.withDiscount > 1000 && (
+        <p className="levy-range">
+          טווח: {formatCurrency(result.levyJointOwnership.withDiscount)} – {formatCurrency(result.levyJointOwnership.withoutDiscount)}{' '}
+          <InfoTip
+            content={`השווי היוצא בטבלה כולל הפחתה של ${Math.round(result.levyJointOwnership.discount * 100)}% בגלל בעלות משותפת (מושע). אם שומת ההיטל לא תכיר בהפחתה, השווי היוצא לצורך ההיטל גבוה יותר (שווי הטבלה ÷ ${(1 - result.levyJointOwnership.discount).toFixed(1)}) — וההיטל בקצה העליון. התרחיש השמרני מניח את הקצה העליון. מידע מהבעלים, לא אומת מול השמאות.`}
+          />
+        </p>
+      )}
       <p className="field-hint">
         חישוב: (שווי הזכויות בטבלה {formatCurrency(info.table.allocationValue)} − שווי במצב הנכנס{' '}
         {formatCurrency(info.table.incomingValue)}) × 50%. מקור: טבלאות האיזון 106(ב), 23.11.2026, מגרש {info.lotId}. החלק
-        שלכם כלול בכסף מכיסכם.
+        שלכם כלול בכסף מכיסכם. ההיטל מחושב מהשווי במצב הנכנס והיוצא — לא ממחיר הרכישה.
       </p>
     </div>
   );
@@ -270,6 +278,23 @@ export function Verdict({ result, goal, combinationPct, developerMarkup, config 
             {formatCurrency(ownerTax)} / {formatCurrency(devTax)}
           </dd>
         </div>
+        {rec.plan.combinationTaxBasis && (
+          <div className="tax-basis">
+            <dt>
+              איך חושב מס השבח{' '}
+              <InfoTip content="בקומבינציה לא מקבלים כסף על הקרקע שנמכרת ליזם — מקבלים בנייה. לכן התמורה לצורך מס שבח היא שווי שירותי הבנייה שאתם מקבלים (כולל רווח קבלני, בלי מע״מ), ולא שווי הקרקע שנמכרה. מנכים את עלות הרכישה של החלק שנמכר (מוצמדת למדד) ואת ההיטל עליו. אומדן — לא שומת מס." />
+            </dt>
+            <dd>
+              {formatCurrency(rec.plan.combinationTaxBasis.consideration)} שווי הבנייה שמקבלים
+              {' − '}
+              {formatCurrency(rec.plan.combinationTaxBasis.purchaseCost)} עלות רכישה (החלק שנמכר)
+              {' − '}
+              {formatCurrency(rec.plan.combinationTaxBasis.deductibleLevy)} היטל (החלק שנמכר)
+              {' = '}
+              {formatCurrency(rec.plan.combinationTaxBasis.gain)} שבח × {Math.round(rec.plan.combinationTaxBasis.rate * 100)}%
+            </dd>
+          </div>
+        )}
         {combRights > 0 && (
           <div>
             <dt>מע״מ על שירותי הבנייה — עליכם / על היזם</dt>

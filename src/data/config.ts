@@ -9,7 +9,7 @@ import { FINANCING, MARKET } from './market';
 import { DEFAULT_LOT_ID, PLANNING_VERSION, PROJECT, TARGET_LOT_IDS } from './project';
 import { REGULATION } from './regulation';
 
-export const CONFIG_VERSION = '2026-11-28.15';
+export const CONFIG_VERSION = '2026-11-28.16';
 /** The common comparison date: prices are today's prices as of this date; offers are checked for validity on it. */
 export const VALUATION_DATE = '2026-11-28';
 
@@ -105,6 +105,9 @@ export const PROJECT_CONFIG: ProjectConfig = {
   taxation: {
     bettermentLevyRate: REGULATION.bettermentLevyRate.value,
     bettermentLevyFactor: 1,
+    // The table's outgoing values already include the joint-ownership discount; the levy assessment may not apply it.
+    tableJointOwnershipDiscount: REGULATION.jointOwnershipDiscount.value,
+    levyJointOwnershipDiscount: REGULATION.jointOwnershipDiscount.value,
     vatRate: REGULATION.vatRate.value,
     indicativeCapitalGainsRate: REGULATION.indicativeCapitalGainsRate.value,
     landPurchaseTaxRate: REGULATION.landPurchaseTaxRate.value,

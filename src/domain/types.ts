@@ -234,6 +234,10 @@ export interface ProjectConfig {
     bettermentLevyRate: number;
     /** Scenario multiplier on the levy proxy (1 in base). */
     bettermentLevyFactor: number;
+    /** Joint-ownership (מושע) discount already inside the table's outgoing values. */
+    tableJointOwnershipDiscount: number;
+    /** The discount the levy assessment applies (base: the same; adverse: 0 — not recognised). */
+    levyJointOwnershipDiscount: number;
     vatRate: number;
     indicativeCapitalGainsRate: number;
     landPurchaseTaxRate: number;
@@ -483,6 +487,12 @@ export interface TransactionPlan {
   rentCountsForRepayment: boolean;
   /** Value of held land at the horizon, before deferred liabilities. */
   heldLandValueAtHorizon: number;
+  /**
+   * The capital-gains calculation of the combination (iteration 9, from a user discussion): the consideration is the
+   * value of the construction services received — not the value of the land sold — minus the indexed purchase cost and
+   * the levy of the sold part. Null without a combination leg.
+   */
+  combinationTaxBasis: { consideration: number; deductibleCosts: number; deductibleLevy: number; purchaseCost: number; gain: number; rate: number } | null;
   deferredLiabilities: number;
   /** Land a lender could recognise before completion (retained rights at the developer price). Sold rights excluded. */
   preCompletionLandCollateral: number;
@@ -893,6 +903,8 @@ export interface DecisionResult {
   /** True when the lot was not given and lot 149 was assumed (levy shown as a range across lots). */
   lotAssumed: boolean;
   levyRangeAcrossLots: { min: number; max: number };
+  /** This holding's levy with the joint-ownership discount recognised (base) and without it (the adverse case). */
+  levyJointOwnership: { withDiscount: number; withoutDiscount: number; discount: number };
   /**
    * When nothing fits under the headline terms but a route fits under a different tax arrangement: that route,
    * presented as a conditional direction ("works if the developer bears the taxes").

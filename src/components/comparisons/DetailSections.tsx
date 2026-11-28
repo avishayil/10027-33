@@ -299,6 +299,16 @@ export function CostLedger({ result, initial }: { result: DecisionResult; initia
               <td />
               <td>{formatCurrency(r.capitalGainsTaxReserve)}</td>
             </tr>
+            {r.plan.combinationTaxBasis && (
+              <tr className="tax-basis">
+                <th colSpan={3}>
+                  איך חושב מס השבח בקומבינציה: {formatCurrency(r.plan.combinationTaxBasis.consideration)} שווי הבנייה שמקבלים (התמורה — לא
+                  שווי הקרקע שנמכרה) − {formatCurrency(r.plan.combinationTaxBasis.purchaseCost)} עלות רכישה של החלק שנמכר −{' '}
+                  {formatCurrency(r.plan.combinationTaxBasis.deductibleLevy)} היטל על החלק שנמכר = {formatCurrency(r.plan.combinationTaxBasis.gain)} שבח ×{' '}
+                  {Math.round(r.plan.combinationTaxBasis.rate * 100)}%
+                </th>
+              </tr>
+            )}
             {r.servicesVat > 0 && (
               <tr className="row-total">
                 <th>מע״מ על שירותי הבנייה שעליכם</th>

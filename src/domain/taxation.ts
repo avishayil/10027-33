@@ -10,6 +10,8 @@ export interface TaxReserve {
   used: number;
   low: number;
   high: number;
+  /** How `used` was computed — for showing the calculation (consideration − purchase cost − levy = gain). */
+  basis: { consideration: number; deductibleCosts: number; deductibleLevy: number; purchaseCost: number; gain: number; rate: number };
 }
 
 export function hasKnownBasis(profile: UserProfile): boolean {
@@ -17,9 +19,20 @@ export function hasKnownBasis(profile: UserProfile): boolean {
 }
 
 /** Levy proxy per apartment-equivalent, after the scenario factor. */
+/**
+ * The holding's betterment-levy proxy: rate × (outgoing value − incoming value) from the allocation table. The table's
+ * outgoing value already includes a joint-ownership (מושע) discount; if the assessment does not recognise it
+ * (`levyJointOwnershipDiscount` 0), the outgoing value is grossed up: table ÷ (1 − table discount) × (1 − assessed).
+ */
+export function assessedLevy(info: RightsInfo, config: ProjectConfig, levyDiscount = config.taxation.levyJointOwnershipDiscount): number {
+  const t = config.taxation;
+  const outgoing = (info.table.allocationValue * (1 - levyDiscount)) / (1 - t.tableJointOwnershipDiscount);
+  return t.bettermentLevyRate * Math.max(0, outgoing - info.table.incomingValue) * t.bettermentLevyFactor;
+}
+
 export function levyPerRight(info: RightsInfo, config: ProjectConfig): number {
   if (info.apartmentEquivalents <= 0) return 0;
-  return (info.bettermentLevy * config.taxation.bettermentLevyFactor) / info.apartmentEquivalents;
+  return assessedLevy(info, config) / info.apartmentEquivalents;
 }
 
 /** The purchase price in today's shekels (indexed to the consumer price index) when the purchase year is known. */
@@ -54,14 +67,22 @@ export function capitalGainsReserve(args: {
   const share = info.apartmentEquivalents > 0 ? rightsPortion / info.apartmentEquivalents : 0;
   const taxFor = (basis: number, real: number, pre: number) =>
     Math.max(0, consideration - deductibleCosts - deductibleLevy - real * share) * rate + (basis > 0 ? pre * share * PRE_1994_INFLATION_RATE : 0);
+  const breakdown = (purchaseCost: number) => ({
+    consideration,
+    deductibleCosts,
+    deductibleLevy,
+    purchaseCost,
+    gain: Math.max(0, consideration - deductibleCosts - deductibleLevy - purchaseCost),
+    rate,
+  });
   if (hasKnownBasis(profile)) {
     const b = profile.acquisitionBasis as number;
     const t = taxFor(b, indexedBasis(b, profile), pre1994Inflation(b, profile));
-    return { used: t, low: t, high: t };
+    return { used: t, low: t, high: t, basis: breakdown(indexedBasis(b, profile) * share) };
   }
   const high = taxFor(0, 0, 0);
   const low = taxFor(info.table.incomingValue, info.table.incomingValue, 0);
-  return { used: high, low, high };
+  return { used: high, low, high, basis: breakdown(0) };
 }
 
 /**

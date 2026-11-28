@@ -495,3 +495,10 @@ BOI 329 not re-verifiable automatically; VAT from secondary sources; Rothstein r
 
 Recommendations: unchanged across V1.0 (16-row matrix identical from the iteration-10 baseline through Milestone C; E
 changed presentation only). Version 1.0.0-rc.1 until the professional sign-off.
+
+### 2026-11-28 — levy range and the capital-gains calculation
+`tests/domain/levyJointOwnership.test.ts`: levy with the discount 50% × (714,371 − 200,492) ≈ ₪256,939; without it
+50% × (714,371 ÷ 0.8 − 200,492) ≈ ₪346,236; the conservative scenario equals the no-discount levy; the result carries both.
+The combination tax breakdown reconciles (consideration − purchase cost − levy = gain; tax = gain × rate) and its
+consideration exceeds 60% of the land's value. Hand-calculation check (2.25 rights, 40%, gross, ₪300K bought in 2025):
+levy ≈ ₪257K (≈ ₪347K without the discount), capital gains ≈ ₪206K (≈ ₪192K with the higher levy), services VAT ≈ ₪209K.

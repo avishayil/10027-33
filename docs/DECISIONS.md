@@ -638,3 +638,14 @@ Owner decisions this iteration: the entitlement is the official allocation share
      (four answers, "not sure" included) and the purchase price with its year — or "don't know / inherited". Skipping
      is blocked; "don't know" is an answer. The indexed price is shown as soon as both are entered.
 
+169. **Betterment levy: a range for the joint-ownership (מושע) discount** (from a discussion of a hand calculation,
+     2026-11-28). The levy is computed from the table's outgoing and incoming values (not the purchase price). Per the
+     owner, the table's outgoing value already includes a 20% joint-ownership discount; if the levy assessment does not
+     recognise it, the outgoing value is grossed up (÷ 0.8). 167 m², lot 149: ≈ ₪256,939 with the discount, ≈ ₪346,236
+     without. The levy card shows the range; the conservative scenario now assumes the discount is not recognised
+     (replacing the earlier unexplained +25%, ≈ ₪321K). Not verified against the appraisal.
+170. **The capital-gains calculation is shown.** In a combination the consideration is the value of the construction
+     services received — not the value of the land sold (a common mistake: 60% × ₪715K = ₪430K instead of ≈ ₪1.16M for
+     0.9 of an apartment). The plan carries the breakdown (consideration − indexed purchase cost of the sold part − levy
+     on the sold part = gain × 25%); it is shown under the tax in the verdict and in the cost breakdown, which now also
+     appears when nothing fits (for the conditional direction).
