@@ -688,4 +688,14 @@ Owner decisions this iteration: the entitlement is the official allocation share
      "הון עצמי" everywhere.
 176. **The assumption board follows the household**: the entitlement tile is for the chosen lot and area (it said
      lot 149 regardless); the developer panel's residential area too.
+177. **A designed Excel workbook** (owner request). The export opens on a dashboard ("לוח בקרה"): a banner, the
+     direction, four key figures linked to the routes sheet (whole apartments, money from you in total, monthly
+     repayment, position at delivery), the options side by side, and native Excel charts — money from you (own vs loan,
+     stacked), position at delivery, where the rights go (doughnut), money by stage. Every sheet has a tab colour and
+     header bands; the routes sheet has data bars; each cash-flow sheet (in date order) has a stage chart and a
+     running-total line. Sheets print one page wide (landscape when wide). Charts are DrawingML written to the schema
+     order with cached data (labels hide zeros). A conditional direction (evaluated with its financing) has its own
+     labelled row, so the dashboard links show the same numbers as the app. Verified: unit tests, an independent
+     recalculation of every formula (0 mismatches), openpyxl parsing the charts, and the file opened in Microsoft Excel
+     (no repair, all charts rendered).
 

@@ -16,7 +16,7 @@ import { rightsAllocation } from '../domain/rightsAllocation';
 import type { CommercialTerms, DecisionResult, LedgerEntry, ProjectConfig, StrategyResult, UserProfile } from '../domain/types';
 import { FEASIBILITY_LABELS, GOAL_LABELS, RISK_LABELS, riskLevel, strategyTitle } from '../optimizer/explain';
 import { FAMILY_LABELS, FAMILY_OF, priorityRoutes } from '../optimizer/families';
-import { ref, writeXlsx, xref, type CellInput, type CellSpec, type Fmt, type SheetSpec } from './xlsxWriter';
+import { ref, writeXlsx, xrange, xref, type CellInput, type CellSpec, type ChartSpec, type Fmt, type SheetSpec } from './xlsxWriter';
 
 export interface ExportInput {
   result: DecisionResult;
@@ -54,8 +54,26 @@ const note = (v: string): CellSpec => ({ v, role: 'note', wrap: true });
 /** A sheet built row by row, with named value cells (column B unless given) for cross-references. */
 class Sheet {
   rows: CellInput[][] = [];
+  merges: string[] = [];
+  heights: Record<number, number> = {};
+  charts: ChartSpec[] = [];
+  dataBars: { ref: string; color: string }[] = [];
+  gridlines = true;
   private names = new Map<string, { col: number; row: number }>();
-  constructor(readonly name: string) {}
+  constructor(
+    readonly name: string,
+    readonly tab?: string,
+  ) {}
+  /** Put a cell at (col, row), growing the grid as needed. */
+  put(col: number, row: number, cell: CellInput) {
+    while (this.rows.length <= row) this.rows.push([]);
+    const r = this.rows[row];
+    while (r.length < col) r.push(null);
+    r[col] = cell;
+  }
+  merge(c1: number, r1: number, c2: number, r2: number) {
+    if (c1 !== c2 || r1 !== r2) this.merges.push(`${ref(c1, r1)}:${ref(c2, r2)}`);
+  }
   add(cells: CellInput[], name?: string, col = 1): number {
     const row = this.rows.push(cells) - 1;
     if (name) this.names.set(name, { col, row });
@@ -73,7 +91,8 @@ class Sheet {
     return `$${ref(n.col, n.row).replace(/(\d+)$/, '$$$1')}`;
   }
   spec(widths: number[], freezeRows?: number): SheetSpec {
-    return { name: this.name, rows: this.rows, widths, freezeRows };
+    const wide = widths.reduce((a, b) => a + b, 0) > 110;
+    return { name: this.name, rows: this.rows, widths, freezeRows, merges: this.merges, heights: this.heights, charts: this.charts, dataBars: this.dataBars, tab: this.tab, gridlines: this.gridlines, landscape: wide };
   }
 }
 
@@ -89,7 +108,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
   const c = terms.combinationPct;
 
   // ---------- Inputs ----------
-  const I = new Sheet(S.inputs);
+  const I = new Sheet(S.inputs, '257DE0');
   I.add([{ v: 'הקלטים שלכם', role: 'title' }]);
   I.add([note('ערכים בכחול: אפשר לשנות אותם, והנוסחאות בגיליונות האחרים יתעדכנו. תוצאות הסימולציה (באפור נטוי) לא מתעדכנות — הן מהאפליקציה.')]);
   I.add(head('נתון', 'ערך', 'הערה'));
@@ -106,7 +125,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
   I.add([lab('הסדר המסים'), inp(config.commercial.taxArrangement === 'gross' ? 'עסקת ברוטו (כל המסים עליכם)' : config.commercial.taxArrangement, 'text')]);
 
   // ---------- Assumptions ----------
-  const A = new Sheet(S.assumptions);
+  const A = new Sheet(S.assumptions, 'F2A600');
   A.add([{ v: 'הנחות החישוב', role: 'title' }]);
   A.add([note('כל מספר עם מקור. על רקע צהוב — ההנחות שהכי משפיעות על התוצאה.')]);
   A.add(head('הנחה', 'ערך', 'יחידה', 'מקור / מעמד'));
@@ -139,7 +158,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
   A.add([lab('חודש היתר הבנייה'), inp(permitMonth(config), 'int'), 'מהיום', note('הערכה')], 'permit');
 
   // ---------- CPI ----------
-  const P = new Sheet(S.cpi);
+  const P = new Sheet(S.cpi, '94A3B8');
   P.add([{ v: 'מדד המחירים לצרכן', role: 'title' }]);
   P.add([note(`${CPI_SOURCE.label}. נלקח ${CPI_SOURCE.retrievedAt}. ${CPI_YEAR_TO_DATE.year}: עד ${CPI_YEAR_TO_DATE.through}. מקדם = מתחילת השנה עד היום; לרכישה באמצע השנה מחלקים בשורש של שינוי שנת הרכישה.`)]);
   P.add(head('שנה', 'שינוי (דצמבר לדצמבר)', 'מקדם מתחילת השנה עד היום'));
@@ -159,7 +178,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
   const cumR = `'${S.cpi}'!$C$${first + 1}:$C$${last + 1}`;
 
   // ---------- Calculations: rights, levy, combination, mortgage, construction quote ----------
-  const Cc = new Sheet(S.calc);
+  const Cc = new Sheet(S.calc, '00B894');
   Cc.add([{ v: 'חישובים — זכויות, היטל, קומבינציה, משכנתא', role: 'title' }]);
   Cc.add(head('חישוב', 'ערך', 'נוסחה', 'באפליקציה', 'בדיקה'));
   const lotShare = (info.landAreaSqm / 167) * lot.sharePer167;
@@ -194,7 +213,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
   Cc.add([lab('משכנתא שההחזר מספיק לה (₪)'), fx(`IF(N(${I.x('monthly')})>0,PV(${A.x('rate')}/12,${A.x('years')}*12,-${I.x('monthly')}),0)`, cap, 'money'), note('ערך נוכחי של ההחזרים')]);
 
   // ---------- Capital-gains tax (gross deal) ----------
-  const T = new Sheet(S.tax);
+  const T = new Sheet(S.tax, 'DC3C3D');
   T.add([{ v: 'מס שבח על הרווח הריאלי', role: 'title' }]);
   T.add([note('רווח ריאלי = תמורה − עלויות − היטל השבחה − מחיר הרכישה צמוד למדד. הסכום האינפלציוני פטור (עד 1993: 10%). אומדן, לא חישוב של יועץ מס (חישוב ליניארי לפני 2001, ירושה ופטורים לא מחושבים). החישוב לעסקת ברוטו.')]);
   T.add(head('שלב', 'ערך', 'נוסחה', 'באפליקציה', 'בדיקה'));
@@ -242,7 +261,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
   // ---------- Routes ----------
   const order = new Map(result.ranked.map((r, i) => [r.id, i]));
   const all = [...result.results].sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
-  const Rt = new Sheet(S.routes);
+  const Rt = new Sheet(S.routes, '6A4CE2');
   Rt.add([{ v: 'כל המסלולים שנבדקו', role: 'title' }]);
   Rt.add([note('ערכים באפור נטוי — מהסימולציה החודשית של האפליקציה. ״מצב נטו (נוסחה)״ מחושב מרכיביו; ״בדיקה״ = ההפרש מתוצאת האפליקציה.')]);
   const cols = [
@@ -269,9 +288,15 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
     'מצב נטו (באפליקציה)',
     'בדיקה',
     'ערך להשוואה',
+    'כסף מכיסכם בסך הכול (הון עצמי + הלוואה)',
   ];
   Rt.add(head(...cols));
-  for (const r of all) {
+  // Rows by result object: a conditional direction is evaluated with its financing and gets its own, labelled row.
+  const routeRow = new Map<StrategyResult, number>();
+  const top = priorityRoutes(result, profile.goal).slice(0, 3);
+  const extra = top.filter((p) => !all.includes(p.r)).map((p) => p.r);
+  for (const r of [...all, ...extra]) {
+    routeRow.set(r, Rt.rows.length);
     const d = r.delivery;
     const row = Rt.rows.length + 1;
     const net = d.apartmentsValue + d.fractionValue + d.ownerCashIn - d.ownerCashOut + d.receivablesAfterDelivery - d.payablesAfterDelivery - d.interestToDelivery;
@@ -281,7 +306,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
       .map((p) => `${p.label} ${p.rights.toFixed(2)}`)
       .join(' · ');
     Rt.add([
-      eng(strategyTitle(r), 'text'),
+      eng(`${strategyTitle(r)}${all.includes(r) ? '' : ' — בתנאי מימון המסים (כפי שבאפליקציה)'}`, 'text'),
       eng(fam ? FAMILY_LABELS[fam] : '—', 'text'),
       eng(FEASIBILITY_LABELS[r.feasibility], 'text'),
       eng(r.priceDependency ? 'כן' : 'לא', 'text'),
@@ -304,16 +329,19 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
       eng(d.netPosition, 'money'),
       check(`T${row}-U${row}`, net - d.netPosition),
       eng(r.comparisonValue, 'money'),
+      fx(`G${row}+H${row}`, r.personalCapitalRequired + r.mortgageRequired, 'money'),
     ]);
   }
+  const firstRoute = 4;
+  const lastRoute = 3 + all.length + extra.length;
+  Rt.dataBars.push({ ref: `T${firstRoute}:T${lastRoute}`, color: '257DE0' }, { ref: `X${firstRoute}:X${lastRoute}`, color: 'F47230' }, { ref: `F${firstRoute}:F${lastRoute}`, color: '00B894' });
 
   // ---------- Cash flow of the top options ----------
-  const flows = priorityRoutes(result, profile.goal)
-    .slice(0, 3)
-    .map((p, i) => flowSheet(`תזרים ${i + 1}`, p.r, i, A, config));
+  const flows = top.map((p, i) => flowSheet(`תזרים ${i + 1}`, p.r, i, A, config));
+  const D = dashboard({ x, top, routeRow, flows, R, lotId: info.lotId });
 
   // ---------- Read me ----------
-  const M = new Sheet(S.readme);
+  const M = new Sheet(S.readme, '64748B');
   M.add([{ v: 'מימוש חכם — ייצוא החישוב', role: 'title' }]);
   M.add([lab('חושב'), x.computedAt.replace('T', ' ').slice(0, 16)]);
   M.add([lab('מזהה החישוב'), x.id]);
@@ -330,6 +358,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
   M.add([]);
   M.add(head('גיליון', 'מה יש בו'));
   for (const [n, d] of [
+    [D.name, 'לוח בקרה: הכיוון, המספרים המרכזיים, השוואה ותרשימים'],
     [S.inputs, 'התשובות שלכם'],
     [S.assumptions, 'ההנחות, עם מקור לכל מספר'],
     [S.cpi, 'מדד המחירים לצרכן — להצמדת מחיר הרכישה'],
@@ -341,7 +370,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
     M.add([n, d]);
 
   return writeXlsx(
-    [M.spec([34, 70]), I.spec([42, 22, 48], 3), A.spec([44, 16, 20, 60], 3), P.spec([10, 24, 28], 3), Cc.spec([40, 18, 42, 16, 12], 2), T.spec([38, 18, 50, 16, 12], 3), Rt.spec([46, 22, 18, 12, 14, 10, 14, 14, 12, 14, 14, 60, 14, 14, 16, 16, 16, 16, 14, 16, 16, 10, 14], 3), ...flows.map((f) => f.spec([12, 10, 16, 52, 16, 14, 14, 8, 14, 14, 16, 16], 15))],
+    [D.spec([13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13]), M.spec([34, 70]), I.spec([42, 22, 48], 3), A.spec([44, 16, 20, 60], 3), P.spec([10, 24, 28], 3), Cc.spec([40, 18, 42, 16, 12], 2), T.spec([38, 18, 50, 16, 12], 3), Rt.spec([46, 22, 18, 12, 14, 10, 14, 14, 12, 14, 14, 60, 14, 14, 16, 16, 16, 16, 14, 16, 16, 10, 14, 20], 3), ...flows.map((f) => f.spec([12, 10, 16, 52, 16, 14, 14, 8, 14, 14, 16, 16, 16], 15))],
     { title: 'מימוש חכם — ייצוא החישוב', created: x.computedAt },
   );
 }
@@ -349,7 +378,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
 const STAGES = ['חתימה', 'אישור והיתר', 'בנייה', 'מסירה', 'אחרי המסירה'] as const;
 
 function flowSheet(name: string, r: StrategyResult, rank: number, A: Sheet, config: ProjectConfig): Sheet {
-  const F = new Sheet(name);
+  const F = new Sheet(name, ['1D5FB8', 'B4500F', '00785F'][rank] ?? '64748B');
   const infl = config.analysis.inflation;
   const delivery = r.plan.completionMonth;
   const approval = permitMonth(config);
@@ -359,7 +388,8 @@ function flowSheet(name: string, r: StrategyResult, rank: number, A: Sheet, conf
   F.add([lab('חודש האישור / ההיתר'), link(A.x('permit'), approval, 'int')], 'approval');
   // Ledger rows from row 16 (index 15).
   const startRow = 16;
-  const entries = r.ledger.filter((e) => e.amount > 1e-9);
+  // In date order, so the running total reads over time.
+  const entries = r.ledger.filter((e) => e.amount > 1e-9).map((e, i) => ({ e, i })).sort((a, b) => a.e.month - b.e.month || a.i - b.i).map((x) => x.e);
   const endRow = startRow + Math.max(1, entries.length) - 1;
   const col = (L: string) => `$${L}$${startRow}:$${L}$${endRow}`;
   const today = (e: LedgerEntry) => (e.priceBasis === 'nominal' ? e.amount * Math.pow(1 + infl, -e.month / 12) : e.amount);
@@ -407,7 +437,8 @@ function flowSheet(name: string, r: StrategyResult, rank: number, A: Sheet, conf
     row[6] = fx(`SUMIFS(${col('K')},${col('C')},$E${3 + k},${col('G')},"נכנס")`, i, 'money');
   });
   F.add([]);
-  F.add(head('חודש', 'שנה', 'שלב', 'תיאור', 'קוד', 'משלם', 'כיוון', 'נדחה', 'בסיס מחיר', 'סכום', 'סכום במחירי היום', 'תזרים לכם'));
+  F.add(head('חודש', 'שנה', 'שלב', 'תיאור', 'קוד', 'משלם', 'כיוון', 'נדחה', 'בסיס מחיר', 'סכום', 'סכום במחירי היום', 'תזרים לכם', 'מצטבר'));
+  let running = 0;
   entries.forEach((e, k) => {
     const row = startRow + k;
     F.add([
@@ -423,7 +454,212 @@ function flowSheet(name: string, r: StrategyResult, rank: number, A: Sheet, conf
       eng(e.amount, 'money'),
       fx(`IF(I${row}="צמוד (נומינלי)",J${row}*(1+${F.r('infl')})^(-A${row}/12),J${row})`, today(e), 'money'),
       fx(`IF(G${row}="נכנס",K${row},IF(AND(F${row}="אתם",H${row}="לא"),-K${row},0))`, flowOf(e), 'money'),
+      fx(k === 0 ? `L${row}` : `M${row - 1}+L${row}`, (running += flowOf(e)), 'money'),
     ]);
   });
+  // Charts beside the summary: what you pay and receive in each stage, and the running total of your cash flow.
+  const stageCats = STAGES.slice();
+  const outs = STAGES.map((st) => entries.filter((e) => stage(e.month) === st && owner(e)).reduce((a, e) => a + today(e), 0));
+  const ins = STAGES.map((st) => entries.filter((e) => stage(e.month) === st && e.direction === 'in').reduce((a, e) => a + today(e), 0));
+  F.charts.push({
+    type: 'col',
+    title: 'מה משלמים ומקבלים בכל שלב (מחירי היום)',
+    at: { col: 8, row: 0 },
+    span: { cols: 5, rows: 13 },
+    series: [
+      { name: 'יוצא (אתם)', catRef: xrange(name, 4, 2, 4, 6), valRef: xrange(name, 5, 2, 5, 6), cats: stageCats, vals: outs, color: 'DC3C3D' },
+      { name: 'נכנס', catRef: xrange(name, 4, 2, 4, 6), valRef: xrange(name, 6, 2, 6, 6), cats: stageCats, vals: ins, color: '0AAC23' },
+    ],
+  });
+  if (entries.length > 1) {
+    let acc = 0;
+    F.charts.push({
+      type: 'line',
+      title: 'התזרים המצטבר שלכם לאורך הזמן',
+      at: { col: 13, row: 0 },
+      span: { cols: 6, rows: 13 },
+      labels: false,
+      legend: false,
+      series: [
+        {
+          name: 'מצטבר',
+          catRef: xrange(name, 0, startRow - 1, 0, endRow - 1),
+          valRef: xrange(name, 12, startRow - 1, 12, endRow - 1),
+          cats: entries.map((e) => `חודש ${e.month}`),
+          vals: entries.map((e) => (acc += flowOf(e))),
+          color: '257DE0',
+        },
+      ],
+    });
+  }
   return F;
+}
+
+const BLUE = '1E3A8A';
+const TILE = 'F6F8FB';
+const OPTION_COLORS = ['1D5FB8', 'B4500F', '00785F'];
+const DEST_COLOR: Record<string, string> = {
+  combination: '257DE0',
+  sold_developer: 'F47230',
+  sold_open_market: '00B894',
+  sold_after_approval: 'F2A600',
+  sold_other_owners: 'EE7FAC',
+  built: '008A17',
+  revenue_share: '6A4CE2',
+  held: 'EC4647',
+};
+
+/**
+ * The first sheet: a designed summary — banner, the direction, four key figures linked to the routes sheet, the options
+ * side by side, and four native charts (money from you, position at delivery, where the rights go, money by stage).
+ */
+function dashboard(a: { x: ExportInput; top: ReturnType<typeof priorityRoutes>; routeRow: Map<StrategyResult, number>; flows: Sheet[]; R: number; lotId: string }): Sheet {
+  const { x, top, routeRow, flows, R, lotId } = a;
+  const D = new Sheet('לוח בקרה', BLUE);
+  D.gridlines = false;
+  const rt = (r0: StrategyResult, col: string) => `'${S.routes}'!$${col}$${(routeRow.get(r0) ?? 0) + 1}`;
+  const area = x.result.rights.landAreaSqm;
+  D.put(0, 0, { v: 'מימוש חכם — התוצאה שלכם', fill: BLUE, color: 'FFFFFF', size: 18, bold: true, align: 'center', valign: 'center' });
+  D.merge(0, 0, 11, 0);
+  D.heights[0] = 44;
+  D.put(0, 1, {
+    v: `\u200Fהקרקע: ${area.toLocaleString('he-IL', { maximumFractionDigits: 1 })} מ״ר בחלקה 33 · מגרש ${lotId} · ${R.toFixed(2)} יחידות דיור לפני מימוש · חושב ${x.computedAt.slice(0, 10)}`,
+    fill: 'EEF3FB',
+    color: BLUE,
+    align: 'center',
+    valign: 'center',
+  });
+  D.merge(0, 1, 11, 1);
+  D.heights[1] = 24;
+  const dir = top[0];
+  if (!dir) {
+    D.put(0, 3, { v: 'אין מסלול שאפשר לחשב עם הנתונים שהוזנו', size: 13, bold: true, color: BLUE });
+    return D;
+  }
+  const r = dir.r;
+  const fits = dir.kind === 'fits';
+  D.put(0, 3, { v: `${fits ? 'הכיוון שלכם' : 'האפשרות הקרובה ביותר (לא המלצה)'}: ${strategyTitle(r)}`, size: 13, bold: true, color: BLUE, fill: 'E7F0FC', valign: 'center' });
+  D.merge(0, 3, 11, 3);
+  D.heights[3] = 30;
+  const status = dir.kind === 'fits' ? (dir.condition ? 'מתאים בתנאי — ראו באפליקציה' : 'מתאים ליכולת שהזנתם') : dir.kind === 'price' ? 'תלוי במחיר שעוד לא ידוע' : 'לא מתאים ליכולת שהזנתם';
+  D.put(0, 4, { v: `${FAMILY_LABELS[dir.family]} · ${status} · ${RISK_LABELS[riskLevel(r).level]}`, color: '4B5563', fill: 'E7F0FC' });
+  D.merge(0, 4, 11, 4);
+  // Four key figures (linked to the routes sheet).
+  const tiles: { label: string; f: string; v: number; fmt: Fmt; sub: string }[] = [
+    { label: 'דירות שלמות', f: rt(r, 'F'), v: r.metrics.wholeApartments, fmt: 'int', sub: r.plan.apartmentRooms.length ? r.plan.apartmentRooms.map((n) => `${n} חד׳`).join(' + ') : 'בסוף העסקה' },
+    { label: 'כסף מכיסכם בסך הכול', f: rt(r, 'X'), v: r.personalCapitalRequired + r.mortgageRequired, fmt: 'money', sub: `הון עצמי ${Math.round(r.personalCapitalRequired).toLocaleString('he-IL')} + הלוואה ${Math.round(r.mortgageRequired).toLocaleString('he-IL')}` },
+    { label: 'החזר חודשי', f: rt(r, 'I'), v: r.monthlyRepayment, fmt: 'money', sub: r.monthlyRepayment > 1 ? 'על המשכנתא, אחרי המסירה' : 'אין משכנתא חודשית' },
+    { label: 'מצב נטו במסירה', f: rt(r, 'U'), v: r.delivery.netPosition, fmt: 'money', sub: r.priceDependency ? 'תלוי במחיר — תרחיש' : 'מחירי היום — לא כסף ביד' },
+  ];
+  tiles.forEach((t, i) => {
+    const c = i * 3;
+    D.put(c, 6, { v: t.label, fill: TILE, color: '4B5563', bold: true, align: 'center', valign: 'center', border: 'box' });
+    D.merge(c, 6, c + 2, 6);
+    D.put(c, 7, { f: t.f, v: t.v, fmt: t.fmt, fill: TILE, color: BLUE, size: 20, bold: true, align: 'center', valign: 'center', role: 'link', border: 'box' });
+    D.merge(c, 7, c + 2, 7);
+    D.put(c, 8, { v: t.sub, fill: TILE, color: '595959', size: 9, align: 'center', valign: 'center', border: 'box', wrap: true });
+    D.merge(c, 8, c + 2, 8);
+  });
+  D.heights[6] = 22;
+  D.heights[7] = 40;
+  D.heights[8] = 30;
+  // The options side by side.
+  D.put(0, 10, { v: 'האפשרויות שלכם זו מול זו', role: 'header', size: 12, valign: 'center' });
+  D.merge(0, 10, 11, 10);
+  D.heights[10] = 24;
+  const H = ['', 'מסלול', '', '', 'סוג עסקה', '', 'דירות שלמות', 'הון עצמי', 'הלוואה', 'סה״כ מכיסכם', 'החזר חודשי', 'מצב נטו במסירה'];
+  H.forEach((h, c) => D.put(c, 11, { v: h || (c === 0 ? '#' : ''), fill: 'DCE6F5', color: BLUE, bold: true, align: 'center', border: 'bottom' }));
+  D.merge(1, 11, 3, 11);
+  D.merge(4, 11, 5, 11);
+  const first = 12;
+  top.forEach((p, i) => {
+    const row = first + i;
+    const pr = p.kind === 'price' || !!p.r.priceDependency;
+    const fill = i === 0 ? 'EEF3FB' : 'FFFFFF';
+    D.put(0, row, { v: i + 1, fmt: 'int', fill: OPTION_COLORS[i], color: 'FFFFFF', bold: true, align: 'center', valign: 'center' });
+    D.put(1, row, { v: `${strategyTitle(p.r)}${pr ? ' (תלוי במחיר)' : ''}`, fill, bold: i === 0, wrap: true, valign: 'center' });
+    D.merge(1, row, 3, row);
+    D.put(4, row, { v: FAMILY_LABELS[p.family], fill, color: '4B5563', wrap: true, valign: 'center' });
+    D.merge(4, row, 5, row);
+    D.put(6, row, { f: rt(p.r, 'F'), v: p.r.metrics.wholeApartments, fmt: 'int', role: 'link', fill, align: 'center', valign: 'center' });
+    D.put(7, row, { f: rt(p.r, 'G'), v: p.r.personalCapitalRequired, fmt: 'money', role: 'link', fill, valign: 'center' });
+    D.put(8, row, { f: rt(p.r, 'H'), v: p.r.mortgageRequired, fmt: 'money', role: 'link', fill, valign: 'center' });
+    D.put(9, row, { f: rt(p.r, 'X'), v: p.r.personalCapitalRequired + p.r.mortgageRequired, fmt: 'money', role: 'link', fill, bold: true, valign: 'center' });
+    D.put(10, row, { f: rt(p.r, 'I'), v: p.r.monthlyRepayment, fmt: 'money', role: 'link', fill, valign: 'center' });
+    D.put(11, row, { f: `IF(${rt(p.r, 'D')}="כן",0,${rt(p.r, 'U')})`, v: pr ? 0 : p.r.delivery.netPosition, fmt: 'money', role: 'link', fill, bold: true, valign: 'center' });
+    D.heights[row] = 32;
+  });
+  const last = first + top.length - 1;
+  const titles = top.map((p) => strategyTitle(p.r));
+  const name = D.name;
+  // Charts.
+  D.charts.push({
+    type: 'bar',
+    stacked: true,
+    title: 'כסף מכיסכם בסך הכול: הון עצמי והלוואה',
+    at: { col: 0, row: last + 2 },
+    span: { cols: 6, rows: 16 },
+    series: [
+      { name: 'הון עצמי', catRef: xrange(name, 1, first, 1, last), valRef: xrange(name, 7, first, 7, last), cats: titles, vals: top.map((p) => p.r.personalCapitalRequired), color: '257DE0' },
+      { name: 'הלוואה', catRef: xrange(name, 1, first, 1, last), valRef: xrange(name, 8, first, 8, last), cats: titles, vals: top.map((p) => p.r.mortgageRequired), color: 'F47230' },
+    ],
+  });
+  D.charts.push({
+    type: 'bar',
+    title: 'מצב נטו במסירה (0 = תלוי במחיר)',
+    at: { col: 6, row: last + 2 },
+    span: { cols: 6, rows: 16 },
+    legend: false,
+    series: [
+      {
+        name: 'מצב נטו במסירה',
+        catRef: xrange(name, 1, first, 1, last),
+        valRef: xrange(name, 11, first, 11, last),
+        cats: titles,
+        vals: top.map((p) => (p.kind === 'price' || p.r.priceDependency ? 0 : p.r.delivery.netPosition)),
+        pointColors: top.map((_, i) => OPTION_COLORS[i]),
+      },
+    ],
+  });
+  // Where the direction's rights go (data table below the charts).
+  const alloc = rightsAllocation(r, R).parts.filter((p) => p.rights > 1e-6);
+  const tableRow = last + 2 + 34;
+  D.put(0, tableRow, { v: 'נתוני התרשימים — לאן הולכות הזכויות בכיוון שלכם', role: 'header' });
+  D.merge(0, tableRow, 5, tableRow);
+  alloc.forEach((p, k) => {
+    D.put(0, tableRow + 1 + k, { v: p.label, wrap: true });
+    D.merge(0, tableRow + 1 + k, 3, tableRow + 1 + k);
+    D.put(4, tableRow + 1 + k, { v: p.rights, fmt: 'dec2', role: 'engine' });
+  });
+  if (alloc.length) {
+    D.charts.push({
+      type: 'doughnut',
+      title: 'לאן הולכות הזכויות',
+      at: { col: 0, row: last + 19 },
+      span: { cols: 6, rows: 15 },
+      numFmt: '0%',
+      series: [
+        {
+          name: 'זכויות',
+          catRef: xrange(name, 0, tableRow + 1, 0, tableRow + alloc.length),
+          valRef: xrange(name, 4, tableRow + 1, 4, tableRow + alloc.length),
+          cats: alloc.map((p) => p.label),
+          vals: alloc.map((p) => p.rights),
+          pointColors: alloc.map((p) => DEST_COLOR[p.kind] ?? '94A3B8'),
+        },
+      ],
+    });
+  }
+  const f1 = flows[0];
+  if (f1) {
+    const fc = f1.charts[0];
+    if (fc) D.charts.push({ ...fc, title: 'הכיוון שלכם: מה משלמים ומקבלים בכל שלב', at: { col: 6, row: last + 19 }, span: { cols: 6, rows: 15 } });
+  }
+  D.put(0, tableRow + alloc.length + 2, {
+    v: 'אומדן בלבד — לא שומה, ייעוץ משפטי, ייעוץ מס או אישור בנק. הפירוט, הנוסחאות והמקורות — בגיליונות הבאים.',
+    role: 'note',
+    wrap: true,
+  });
+  D.merge(0, tableRow + alloc.length + 2, 11, tableRow + alloc.length + 2);
+  return D;
 }

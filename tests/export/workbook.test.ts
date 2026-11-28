@@ -39,6 +39,21 @@ describe('Excel export', () => {
       const all = xs.flatMap(checks);
       expect(all.length).toBeGreaterThan(10);
       for (const c of all) expect(Math.abs(c.v)).toBeLessThan(0.5);
+      // Designed: the dashboard first, native charts (registered parts), tab colours, data bars, no gridlines there.
+      expect(wb.indexOf('name="לוח בקרה"')).toBeLessThan(wb.indexOf('name="קרא אותי"'));
+      const charts = Object.keys(files).filter((k) => /^xl\/charts\/chart\d+\.xml$/.test(k));
+      expect(charts.length).toBeGreaterThanOrEqual(4);
+      const types = strFromU8(files['[Content_Types].xml']);
+      for (const c of charts) expect(types).toContain(`/${c}`);
+      expect(Object.keys(files)).toEqual(expect.arrayContaining(['xl/drawings/drawing1.xml', 'xl/worksheets/_rels/sheet1.xml.rels']));
+      expect(xs[0]).toContain('showGridLines="0"');
+      expect(xs.join('')).toContain('<tabColor');
+      expect(xs.join('')).toContain('type="dataBar"');
+      for (const c of charts) {
+        const x = strFromU8(files[c]);
+        expect(x).toContain('<c:roundedCorners val="0"/>');
+        expect(x).not.toMatch(/<c:delete val="1"\/>/);
+      }
       // Arial throughout.
       expect(strFromU8(files['xl/styles.xml'])).not.toMatch(/<name val="(?!Arial)/);
     });

@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.0.0-rc.9 (2026-11-28) — a designed Excel workbook
+
+**For owners**
+- The Excel export opens on a **dashboard**: your direction, the key figures, your options side by side and charts —
+  your money (own vs loan), the position at delivery, where your rights go, and what you pay and receive at each
+  stage. The other sheets are styled, the routes have data bars, and each option's cash flow has its own charts. It
+  prints neatly, one page wide.
+
 ## 1.0.0-rc.8 (2026-11-28) — timeline, clearer money and risk
 
 **For owners**
