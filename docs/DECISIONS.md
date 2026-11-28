@@ -599,3 +599,29 @@ Owner decisions this iteration: the entitlement is the official allocation share
 160. **Decimal inputs keep what is typed.** Percent and area fields hold the typed text while focused and format on
      blur; re-formatting on every keystroke swallowed the decimal point ("41.5" became "415"). Found by the new
      keyboard-only check of the offer panel in the browser tests.
+161. **Visual, mobile-first results** (rc.4). The summary opens with the outcome — what you end up with as a house
+     pictogram (a part-filled house for a fraction kept; coins for money), the position at delivery, your money, loans
+     and a risk meter with its four factors (an ordinal score, never a probability) — then the deal as steps and a
+     money timeline by milestone (signing, approval/permit merged when they coincide, construction, delivery, after).
+     The timeline's totals equal the delivery position (`routeMilestones`, tested); loans appear at their contracted
+     amounts on the months they are drawn; price-dependent routes show "תלוי במחיר", never an amount.
+162. **Results as a guided sequence.** Each option on its own step (the direction first), with next / back and a
+     results stepper; the final step shows all options side by side (one small bar group per measure, options marked
+     by number as well as colour) and as an accordion — one open at a time — with "what to ask the developer".
+163. **The wizard is visual.** A named stepper with icons; an illustrated welcome; your land as area → share of the
+     lot → standard apartments, with the parcel, the lot and the lot's building (your share highlighted, labelled an
+     illustration — not an apartment's position); live ladders of what each kind of deal needs against your money and
+     repayment; a live goal preview; the assumptions as a board with evidence badges (icon + word); the project's
+     dates (base vs conservative); rights × % = apartments with the whole-apartment thresholds and the arrangement
+     equivalents on the slider's scale; who pays each tax; the construction-services price stack.
+164. **Mobile-first, right-to-left, nothing overlapping — enforced.** Secondary text ≥ 14 px, controls ≥ 44 px,
+     logical CSS properties, tables stacking as labelled cards on phones (headers kept for screen readers), hints
+     behind a tap/keyboard ⓘ that stays on screen (no hover-only `title=`), chart tooltips kept inside the chart (pinned
+     on phones). `tests/e2e/layout.mjs` checks every wizard step, every results step, every option opened and every
+     advanced section opened at 360 / 390 / 768 / 1280 px: no overlapping text, nothing off-screen or clipped, hints
+     and tooltips on screen, target and text sizes, no Hebrew in LTR.
+165. **Advanced detail sections are one accordion** (`<details name>`): opening one closes the others; each has an
+     icon. The route table shows each route's kind and risk meter; the allocation section shows the lot's building;
+     the scenarios section shows the project's dates and what is at stake if the plan is not approved or the
+     developer fails (protected vs not); cash and debt mark approval and delivery.
+

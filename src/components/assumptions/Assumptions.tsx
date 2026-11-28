@@ -1,3 +1,5 @@
+import { ListChecks } from '@phosphor-icons/react';
+import { AssumptionBoard } from '../inputs/WizardVisuals';
 import { ASSUMPTION_GROUPS, CONFIG_VERSION, PROJECT_CONFIG } from '../../data/config';
 import { APARTMENT_COMPARABLES, APPRAISAL_FIGURES, APPRAISAL_SOURCE, COMBINATION_DEALS, LAND_TRANSACTIONS, OFFICIAL_FACTS, TRANSACTION_SOURCES } from '../../data/evidence';
 import { SOURCE_REGISTRY } from '../../data/sources';
@@ -26,13 +28,17 @@ function formatRange(dp: DataPoint<number | string>): string | null {
 
 export function Assumptions() {
   return (
-    <details className="card detail-section assumptions">
+    <details className="card detail-section assumptions" name="advanced-detail">
       <summary>
+        <span className="section-icon" aria-hidden="true">
+          <ListChecks size={22} weight="duotone" />
+        </span>
         <span>
           הנחות החישוב ומקורות המידע
           <span className="summary-sub">כל מספר עם מקור, תאריך ורמת ודאות · גרסת נתונים {CONFIG_VERSION}</span>
         </span>
       </summary>
+      <AssumptionBoard />
       {ASSUMPTION_GROUPS.map((g) => (
         <div key={g.id} className="assumption-group">
           <h3>{g.title}</h3>

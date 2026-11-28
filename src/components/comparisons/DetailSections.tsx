@@ -5,7 +5,7 @@ import { SCENARIO_LABELS } from '../../data/scenarios';
 import type { DecisionResult, Goal, LedgerEntry, NegotiationTarget, StrategyResult } from '../../domain/types';
 import { DESTINATION_LABELS, rightsAllocation, type RightsDestination } from '../../domain/rightsAllocation';
 import { SegmentedBar } from '../charts/Charts';
-import { CashDebtLine, DEST_COLORS, DeveloperBridge, EntitlementBars, LandBars, MoneySources, PriceNeeded, ProjectionBridge, RightsFlow, ScenarioDots, TaxesByPayer } from '../charts/outputs';
+import { CashDebtLine, ExposureBars, DEST_COLORS, DeveloperBridge, EntitlementBars, LandBars, MoneySources, PriceNeeded, ProjectionBridge, RightsFlow, ScenarioDots, TaxesByPayer } from '../charts/outputs';
 import {
   CONDITION_TEXT,
   NEGOTIATION_LABELS,
@@ -16,11 +16,40 @@ import {
 } from '../../optimizer/explain';
 import { formatArea, formatCompactCurrency, formatCurrency, formatNumber } from '../../utils/format';
 import { AssessmentChips } from '../verdict/Verdict';
+import { Bank, Buildings, CalendarCheck, ChartLine, Coins, Handshake, Info, ListChecks, MapTrifold, Question, Receipt, Scales, type Icon } from '@phosphor-icons/react';
+import { FAMILY_ICONS } from '../charts/icons';
+import { RiskMeter } from '../charts/RiskMeter';
+import { LotTower } from '../charts/Illustrations';
+import { ProjectDates } from '../inputs/WizardVisuals';
+import { towerCells } from '../../optimizer/visuals';
+import { FAMILY_OF } from '../../optimizer/families';
 
+const SECTION_ICONS: Record<string, Icon> = {
+  'למה זה מתאים לי?': ListChecks,
+  'השוואת מסלולים': Scales,
+  'הזכויות שלכם לפי טבלת ההקצאה': MapTrifold,
+  'פירוט עלויות ומסים': Receipt,
+  'מימון ומשכנתא': Bank,
+  'מה אם המחירים ישתנו?': ChartLine,
+  'מה לבקש מהיזם?': Handshake,
+  'היתכנות העסקה מול היזם': Buildings,
+  'מסלולים שתלויים במחיר שעוד לא ידוע': Question,
+  'השוואת שווי הקרקע': Coins,
+  'תחזית כלכלית ארוכת טווח': CalendarCheck,
+};
+
+/**
+ * A collapsible detail section. All of them share one accordion group (`name`): opening one closes the others, so the
+ * advanced view stays readable.
+ */
 function Section({ title, sub, children, open = false }: { title: string; sub?: string; children: React.ReactNode; open?: boolean }) {
+  const I = SECTION_ICONS[title] ?? Info;
   return (
-    <details className="card detail-section" open={open}>
+    <details className="card detail-section" name="advanced-detail" open={open}>
       <summary>
+        <span className="section-icon" aria-hidden="true">
+          <I size={22} weight="duotone" />
+        </span>
         <span>
           {title}
           {sub && <span className="summary-sub">{sub}</span>}
@@ -109,12 +138,20 @@ export function StrategyComparison({ result }: { result: DecisionResult }) {
             {rows.map((r) => (
               <tr key={r.id} className={r.id === result.recommendation?.id ? 'row-recommended' : ''}>
                 <td className="cell-title">
-                  {strategyTitle(r)}
+                  <span className="cell-route">
+                    {(() => {
+                      const f = FAMILY_OF[r.strategyType];
+                      const F = f ? FAMILY_ICONS[f] : Info;
+                      return <F size={20} weight="duotone" aria-hidden="true" />;
+                    })()}
+                    {strategyTitle(r)}
+                  </span>
                   {r.id === result.recommendation?.id && <span className="kind-tag">מומלץ</span>}
                   {r.priceDependency && <span className="kind-tag kind-tag-warn">תלוי במחיר לא ידוע</span>}
                 </td>
                 <td data-label="יכולת · עמידות · יזם">
                   <AssessmentChips r={r} compact />
+                  <RiskMeter r={r} compact />
                 </td>
                 <td data-label="דירות שלמות">{r.metrics.wholeApartments}</td>
                 <td data-label="לאן הולכות הזכויות">
@@ -199,6 +236,20 @@ export function AllocationTable({ result }: { result: DecisionResult }) {
         </tbody>
       </table>
       <EntitlementBars official={info.apartmentEquivalents} simulated={simulated} />
+      {(() => {
+        const t2 = towerCells(lot, info.apartmentEquivalents, PROJECT_CONFIG);
+        return (
+          <LotTower
+            floors={t2.floors}
+            perFloor={t2.perFloor}
+            cells={t2.cells}
+            highlight={t2.highlight}
+            height={220}
+            title={`מגרש ${lot.id}: כ-${t2.cells} דירות סטנדרט ב-${t2.floors} קומות`}
+            highlightLabel={`החלק שלכם: ${formatNumber(info.apartmentEquivalents, 2)} מתוך כ-${t2.cells}`}
+          />
+        );
+      })()}
       <p className="field-hint">
         החישוב משתמש בחלקכם הרשמי בשטח המגורים ({formatNumber(info.apartmentEquivalents, 2)} שוות-ערך לדירת 100 מ״ר). בסימולציה המקובלת (
         {formatNumber(PROJECT_CONFIG.rights.apartmentEquivalents, 2)} לכל {PROJECT_CONFIG.rights.originalAreaSqm} מ״ר) יוצא {formatNumber(simulated, 2)} — הפרש של{' '}
@@ -399,6 +450,8 @@ export function ScenarioComparison({ result }: { result: DecisionResult }) {
   };
   return (
     <Section title="מה אם המחירים ישתנו?" sub="שלושה תרחישים קבועים מראש">
+      <ProjectDates />
+      {(rows[0] ?? result.conditionalRecommendation?.result) && <ExposureBars r={(rows[0] ?? result.conditionalRecommendation?.result)!} />}
       <ScenarioDots
         rows={rows.map((r) => ({
           id: r.id,
@@ -542,7 +595,7 @@ export function NegotiationPanel({ result }: { result: DecisionResult }) {
   };
   const unknownInputs = result.mortgageCapacity === null;
   return (
-    <Section title="מה לבקש מהיזם?" sub="ספי משא ומתן שמחושבים מהיכולת הכלכלית שלכם" open>
+    <Section title="מה לבקש מהיזם?" sub="ספי משא ומתן שמחושבים מהיכולת הכלכלית שלכם">
       {[...groups.entries()].map(([id, targets]) => (
         <div key={id} className="negotiation-group">
           <h3>{titleOf(id)}</h3>
@@ -975,7 +1028,7 @@ export function PriceConditionalRoutes({ result }: { result: DecisionResult }) {
   if (!result.priceConditional.length) return null;
   const against = result.recommendation ? strategyTitle(result.recommendation) : null;
   return (
-    <Section title="מסלולים שתלויים במחיר שעוד לא ידוע" sub="מכירה, תמורות ופיצוי כספי — כמה תצטרכו לקבל כדי שישתלמו" open>
+    <Section title="מסלולים שתלויים במחיר שעוד לא ידוע" sub="מכירה, תמורות ופיצוי כספי — כמה תצטרכו לקבל כדי שישתלמו">
       <p className="field-hint">
         אין מחיר שוק עדכני, הצעת יזם מאושרת או מחיר אחרי אישור התכנית. לכן לא מניחים מחיר — מחשבים את המחיר (המינימלי
         למה שתמכרו, המקסימלי למה שתקנו)

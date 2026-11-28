@@ -1,5 +1,25 @@
 # Release notes
 
+## 1.0.0-rc.4 (2026-11-28) — visual and mobile-first
+
+**For owners**
+- **Results, one step at a time**: your direction first, then each other option, then all of them side by side.
+  Each shows what you end up with (pictures of the apartments), your position at delivery, your money, loans and risk
+  (with what drives it), how the deal works as steps, and a timeline of what you pay, receive and borrow when.
+- **On the final screen** only one option is open at a time; the comparison chips open a card.
+- **The questions are visual**: a stepper with icons; your land as rights and apartments in the lot's building; what
+  your money and monthly repayment unlock, live; a preview of the leading direction for your goal; the key
+  assumptions as a board with where each comes from; pictures beside the terms sliders (apartments from the
+  combination, who pays each tax, the price of construction services).
+- **Advanced view**: one section open at a time, with icons; the risk of approval delays or a developer failure as a
+  chart; milestones on the cash-and-debt chart.
+- **Works the same on a phone and a desktop**: larger text and touch targets, tables that become cards on phones,
+  explanations behind a tap (not only on hover), nothing overlapping or off-screen.
+
+**Quality**: a layout test at four screen widths across every step and section (overlap, off-screen, clipped text,
+hint and tooltip placement, sizes, RTL); unit tests for the money timeline (equal to the delivery position) and every
+visual helper.
+
 ## 1.0.0-rc.3 (2026-11-28) — charts library, design pass, sale to other owners, offer terms modelled
 
 **For owners**

@@ -7,11 +7,12 @@ import { useState } from 'react';
 import type { DecisionResult, Goal, ProjectConfig, TaxArrangement } from '../../domain/types';
 import { priorityRoutes, type RouteCondition, type RouteOption } from '../../optimizer/families';
 import { goalGuidance } from '../../optimizer/guidance';
-import { Bank, Coins, GOAL_ICONS, Handshake, House, MapTrifold, Wallet } from '../charts/icons';
+import { Bank, Coins, FAMILY_ICONS, GOAL_ICONS, Handshake, House, ListChecks, MapTrifold, Wallet } from '../charts/icons';
 import { IconFacts, IconStat } from '../charts/Pictogram';
-import { Question, Receipt } from '@phosphor-icons/react';
-import { NoFitHero, RouteBody } from './RouteVisuals';
-import { RouteCompareGlance } from './RouteCompare';
+import { CaretLeft, Question, Receipt } from '@phosphor-icons/react';
+import { NoFitHero, RANK_LABELS, RouteBody } from './RouteVisuals';
+import { ResultsStepper } from './ResultsStepper';
+import { FAMILY_SHORT, RouteCompareGlance } from './RouteCompare';
 import { GOAL_LABELS, formatRights, plainExplanation, strategyTitle } from '../../optimizer/explain';
 import { formatCompactCurrency, formatCurrency, formatNumber } from '../../utils/format';
 
@@ -248,15 +249,46 @@ export function TopPriorities({
   // say so, with the price it would need, rather than let a calculable development route look better by default.
   const sale = (goal === 'minimize_risk' || goal === 'immediate_cash') && result.priceConditional.find((p) => p.result.strategyType === 'S01M' || p.result.strategyType === 'S01');
   const heroItem = guide.kind !== 'no_fit' && items[0]?.kind === 'fits' ? items[0] : null;
-  const rest = heroItem ? items.slice(1) : items;
-  // One option open at a time (the first by default): opening one collapses the others, so the page stays readable.
+  // The results as a short guided sequence: each option on its own (the direction first), then everything together.
+  const [stage, setStage] = useState<number | 'all'>(0);
+  const at: number | 'all' = items.length === 0 ? 'all' : stage === 'all' || stage < items.length ? stage : 'all';
+  // On the final screen, one option open at a time (the first by default): opening one collapses the others.
   const [openFamily, setOpenFamily] = useState<string | null>(items[0]?.family ?? null);
   const open = items.some((p) => p.family === openFamily) ? openFamily : null;
   const toggle = (f: string) => setOpenFamily((cur) => (cur === f ? null : f));
+  const go = (to: number | 'all') => {
+    setStage(to);
+    requestAnimationFrame(() => document.getElementById('priorities-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   const reveal = (f: string) => {
     setOpenFamily(f);
     requestAnimationFrame(() => document.getElementById(`route-${f}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
+  const card = (p: (typeof items)[number], mode: 'tour' | 'list') => {
+    const i = items.indexOf(p);
+    const hero = i === 0 && p === heroItem;
+    const isOpen = mode === 'tour' || open === p.family;
+    const cls = `card priority-card ${hero ? 'priority-first result-hero' : ''} ${isOpen ? 'is-open' : 'is-closed'}`;
+    return (
+      <article key={p.family} id={`route-${p.family}`} className={cls} aria-label={`${hero ? 'הכיוון שלכם' : RANK_LABELS[i]}: ${strategyTitle(p.r)}`}>
+        <RouteBody
+          p={p}
+          open={isOpen}
+          collapsible={mode === 'list'}
+          onToggle={() => toggle(p.family)}
+          rank={i}
+          R={R}
+          combinationPct={combinationPct}
+          config={config}
+          note={noteFor(p)}
+          explanation={plainExplanation(p.r, R, combinationPct)}
+          hero={hero}
+          statusOf={shortStatus}
+        />
+      </article>
+    );
+  };
+  const stepLabel = (i: number) => (i === 0 ? (heroItem ? 'הכיוון שלכם' : 'הקרובה ביותר') : `אפשרות ${i + 1}`);
   return (
     <section className="priorities" aria-live="polite" aria-labelledby="priorities-title">
       <h2 id="priorities-title" className="section-title priorities-title">
@@ -274,33 +306,59 @@ export function TopPriorities({
         {guide.measure.label}
         {guide.kind === 'no_fit' ? ' (במסלול הקרוב ביותר)' : guide.kind === 'conditional' ? ' (בכיוון המותנה)' : ''}: <strong>{guide.measure.text}</strong>
       </p>
-      {guide.kind === 'no_fit' && <NoFitHero reasons={guide.reasons} result={result} />}
-      {heroItem && (
-        <article id={`route-${heroItem.family}`} className="card priority-card priority-first result-hero" aria-label={`הכיוון שלכם: ${strategyTitle(heroItem.r)}`}>
-          <RouteBody p={heroItem} open={open === heroItem.family} onToggle={() => toggle(heroItem.family)} rank={0} R={R} combinationPct={combinationPct} config={config} note={noteFor(heroItem)} explanation={plainExplanation(heroItem.r, R, combinationPct)} hero statusOf={shortStatus} />
-        </article>
+      {items.length > 0 && (
+        <ResultsStepper
+          steps={[...items.map((p, i) => ({ key: i as number | 'all', label: stepLabel(i), sub: FAMILY_SHORT[p.family], icon: FAMILY_ICONS[p.family] })), { key: 'all' as const, label: 'כל האפשרויות', sub: 'השוואה ומה לבקש', icon: ListChecks }]}
+          at={at}
+          onGo={go}
+        />
       )}
-      {sale && sale.threshold.required !== null && sale.threshold.required > 0 && <SaleTarget result={result} sale={sale} basisKnown={basisKnown} />}
-      <RouteCompareGlance items={items} goal={goal} onOpen={reveal} />
-      {items.length === 0 && (
-        <p className="card">אין מסלול שאפשר לחשב עם הנתונים שהזנתם. נסו לשנות את התשובות, או פתחו את התצוגה המתקדמת.</p>
-      )}
-      {rest.length > 0 && (
+      {guide.kind === 'no_fit' && at === 0 && <NoFitHero reasons={guide.reasons} result={result} />}
+      {at !== 'all' && (
         <>
-          <h2 className="section-title">{heroItem ? 'אפשרויות אחרות, מסוג אחר' : 'האפשרויות הקרובות (לא המלצה)'}</h2>
-          <ol className="priority-list">
-            {rest.map((p) => {
-              const i = items.indexOf(p);
-              return (
-                <li key={p.family} id={`route-${p.family}`} className={`card priority-card ${open === p.family ? 'is-open' : 'is-closed'}`}>
-                  <RouteBody p={p} open={open === p.family} onToggle={() => toggle(p.family)} rank={i} R={R} combinationPct={combinationPct} config={config} note={noteFor(p)} explanation={plainExplanation(p.r, R, combinationPct)} statusOf={shortStatus} />
-                </li>
-              );
-            })}
-          </ol>
+          {card(items[at], 'tour')}
+          {at === 0 && sale && sale.threshold.required !== null && sale.threshold.required > 0 && <SaleTarget result={result} sale={sale} basisKnown={basisKnown} />}
+          <nav className="tour-nav" aria-label="מעבר בין האפשרויות">
+            {at + 1 < items.length ? (
+              <button type="button" className="btn-primary btn-large" onClick={() => go(at + 1)}>
+                הבא: {stepLabel(at + 1)} — {FAMILY_SHORT[items[at + 1].family]}
+                <CaretLeft size={20} weight="bold" aria-hidden="true" />
+              </button>
+            ) : (
+              <button type="button" className="btn-primary btn-large" onClick={() => go('all')}>
+                לכל האפשרויות זו מול זו
+                <CaretLeft size={20} weight="bold" aria-hidden="true" />
+              </button>
+            )}
+            {at > 0 && (
+              <button type="button" className="btn-secondary" onClick={() => go(at - 1)}>
+                חזרה
+              </button>
+            )}
+            {at + 1 < items.length && (
+              <button type="button" className="link-btn" onClick={() => go('all')}>
+                דילוג לכל האפשרויות
+              </button>
+            )}
+          </nav>
         </>
       )}
-      <AskDeveloper result={result} availableCapital={availableCapital} />
+      {at === 'all' && (
+        <>
+          <RouteCompareGlance items={items} goal={goal} onOpen={reveal} />
+          {items.length === 0 && (
+            <p className="card">אין מסלול שאפשר לחשב עם הנתונים שהזנתם. נסו לשנות את התשובות, או פתחו את התצוגה המתקדמת.</p>
+          )}
+          {items.length > 0 && (
+            <>
+              <h2 className="section-title">{heroItem ? 'כל האפשרויות — פתחו כל אחת לפרטים' : 'האפשרויות הקרובות (לא המלצה)'}</h2>
+              <div className="priority-list">{items.map((p) => card(p, 'list'))}</div>
+            </>
+          )}
+          {sale && sale.threshold.required !== null && sale.threshold.required > 0 && <SaleTarget result={result} sale={sale} basisKnown={basisKnown} />}
+          <AskDeveloper result={result} availableCapital={availableCapital} />
+        </>
+      )}
       <p className="verdict-note">
         עסקה אחת מכל סוג; דרכים שונות לשלם על אותה דירה מוצגות יחד. בלי הנחה על גודל דירה מבוקש. כיוון לבדיקה, לא אישור — הפירוט המלא, המסים והתנאים בתצוגה
         המתקדמת.

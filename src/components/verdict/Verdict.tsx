@@ -1,4 +1,4 @@
-import type { ConditionCode, DecisionResult, Goal, StrategyResult, TaxArrangement } from '../../domain/types';
+import type { ConditionCode, DecisionResult, Goal, ProjectConfig, StrategyResult, TaxArrangement } from '../../domain/types';
 import { constructionQuotePerApartment } from '../../domain/construction';
 import { PROJECT_CONFIG } from '../../data/config';
 import {
@@ -20,6 +20,12 @@ import { formatCompactCurrency, formatCurrency, formatNumber } from '../../utils
 const pctHalf = (x: number) => `${formatNumber(Math.round(x * 200) / 2, 1)}%`;
 import { formatRate, KNOB_LABELS, maxRateText, thresholdBound } from '../comparisons/thresholds';
 import { InfoTip } from '../InfoTip';
+import { Bank, House, Wallet } from '../charts/icons';
+import { IconStat } from '../charts/Pictogram';
+import { RiskMeter } from '../charts/RiskMeter';
+import { MilestoneTimeline } from '../charts/Timeline';
+import { routeMilestones } from '../../optimizer/milestones';
+import { OutcomePicture } from './RouteVisuals';
 
 const AFF_CLASS = { fits: 'estimated_feasible', fits_with_financing: 'conditional', does_not_fit: 'infeasible', unknown: 'unknown' } as const;
 const RES_CLASS = { robust: 'estimated_feasible', fragile: 'fragile' } as const;
@@ -59,6 +65,8 @@ interface Props {
   goal: Goal;
   combinationPct: number;
   developerMarkup: number;
+  /** The configuration the result was analysed on (milestone timing). */
+  config?: ProjectConfig;
 }
 
 const ROOMS_LABEL = (rooms: number[]) => rooms.map((r) => `${r} חד׳`).join(' + ');
@@ -121,9 +129,11 @@ interface Props {
   goal: Goal;
   combinationPct: number;
   developerMarkup: number;
+  /** The configuration the result was analysed on (milestone timing). */
+  config?: ProjectConfig;
 }
 
-export function Verdict({ result, goal, combinationPct, developerMarkup }: Props) {
+export function Verdict({ result, goal, combinationPct, developerMarkup, config }: Props) {
   const rec = result.recommendation;
   const R = result.rights.apartmentEquivalents;
 
@@ -215,27 +225,33 @@ export function Verdict({ result, goal, combinationPct, developerMarkup }: Props
         </div>
       )}
 
-      <div className="verdict-numbers verdict-numbers-4">
-        <div className="big-num">
-          <strong>{rec.metrics.wholeApartments}</strong>
-          <span>
-            דירות שלמות
-            {rec.plan.apartmentRooms.length > 0 && <> ({ROOMS_LABEL(rec.plan.apartmentRooms)})</>}
-          </span>
+      <div className="route-grid route-grid-hero">
+        <div className="route-outcome">
+          <p className="route-sub">מה יהיה לכם בסוף</p>
+          <OutcomePicture r={rec} big />
+          <p className="route-net">
+            <span>שווי הדירות (במחירי היום, תרחיש)</span>
+            <strong>{d.apartmentsValue + d.fractionValue > 0 ? formatCompactCurrency(d.apartmentsValue + d.fractionValue) : '—'}</strong>
+          </p>
         </div>
-        <div className="big-num">
-          <strong>{d.apartmentsValue + d.fractionValue > 0 ? formatCompactCurrency(d.apartmentsValue + d.fractionValue) : '—'}</strong>
-          <span>שווי הדירות (במחירי היום, תרחיש)</span>
-        </div>
-        <div className="big-num">
-          <strong>{rec.personalCapitalRequired > 1 ? formatCompactCurrency(rec.personalCapitalRequired) : '₪0'}</strong>
-          <span>כסף מכיסכם (בשיא)</span>
-        </div>
-        <div className="big-num">
-          <strong>{debt ? formatCompactCurrency(rec.mortgageRequired) : 'ללא'}</strong>
-          <span>משכנתא בשיא{debt ? ` · ${formatCurrency(rec.monthlyRepayment)} לחודש` : ''}</span>
+        <div className="route-side">
+          <div className="icon-stats">
+            <IconStat icon={House} tone="owner" label="דירות שלמות" value={formatNumber(rec.metrics.wholeApartments, 0)} sub={rec.plan.apartmentRooms.length > 0 ? ROOMS_LABEL(rec.plan.apartmentRooms) : undefined} />
+            <IconStat icon={Wallet} tone={rec.personalCapitalRequired > 1 ? 'warn' : 'good'} label="כסף מכיסכם (בשיא)" value={rec.personalCapitalRequired > 1 ? formatCompactCurrency(rec.personalCapitalRequired) : '₪0'} />
+            <IconStat icon={Bank} tone={debt ? 'developer' : 'good'} label="משכנתא בשיא" value={debt ? formatCompactCurrency(rec.mortgageRequired) : 'ללא'} sub={debt ? `${formatCurrency(rec.monthlyRepayment)} לחודש` : undefined} />
+          </div>
+          <RiskMeter r={rec} />
         </div>
       </div>
+      {config && (
+        <figure className="viz" aria-label="ציר הזמן של הכסף במסלול המומלץ">
+          <figcaption className="viz-head">
+            <span className="viz-title">ציר הזמן של הכסף</span>
+            <span className="viz-sub">מה משלמים, מקבלים ולווים — בכל שלב (מחירי היום)</span>
+          </figcaption>
+          <MilestoneTimeline milestones={routeMilestones(rec, config)} apartments={rec.plan.wholeApartmentsRetained} monthlyAfter={rec.monthlyRepayment} />
+        </figure>
+      )}
 
       <LevyCard result={result} r={rec} />
 

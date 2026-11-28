@@ -3,6 +3,7 @@
  * view), reads the same result object, and uses the chart kit's rules. Owner = blue, developer = orange.
  */
 import { PROJECT_CONFIG } from '../../data/config';
+import { approvalMonth } from '../../domain/construction';
 import { rightsAllocation, type RightsDestination } from '../../domain/rightsAllocation';
 import type { DecisionResult, StrategyResult } from '../../domain/types';
 import type { JointResult } from '../../optimizer/joint/search';
@@ -132,6 +133,12 @@ export function TaxesByPayer({ r }: { r: StrategyResult }) {
 export function CashDebtLine({ r }: { r: StrategyResult }) {
   const y = r.simulation.yearly;
   if (y.length < 2) return null;
+  const years = y.map((x) => x.year);
+  const near = (m: number) => years.reduce((b, v) => (Math.abs(v - m / 12) < Math.abs(b - m / 12) ? v : b), years[0]);
+  const markers = [
+    { x: near(approvalMonth(PROJECT_CONFIG)), label: 'אישור' },
+    { x: near(r.plan.completionMonth), label: 'מסירה' },
+  ].filter((m, i, a) => a.findIndex((o) => o.x === m.x) === i);
   return (
     <Figure
       title="מזומן וחוב לאורך השנים"
@@ -142,6 +149,7 @@ export function CashDebtLine({ r }: { r: StrategyResult }) {
     >
       <LineChart
         xs={y.map((x) => x.year)}
+        markers={markers}
         xLabel={(v) => `שנה ${v}`}
         yFormat={(v) => (Math.abs(v) >= 10_000 ? money(v).replace(' ₪', '') : formatNumber(v, 0))}
         series={[
@@ -344,6 +352,25 @@ export function PriceNeeded({ rows }: { rows: { id: string; label: string; requi
         series={series}
         rows={shown.map((r) => ({ id: r.id, label: r.label, sub: r.direction === 'min' ? 'לפחות' : 'לכל היותר', a: r.required, b: r.scenario, aText: perSqm(r.required!), bText: perSqm(r.scenario) }))}
       />
+    </Figure>
+  );
+}
+
+/** What is at stake if the plan is not approved, or the developer fails mid-construction — protected vs not. */
+export function ExposureBars({ r }: { r: StrategyResult }) {
+  const n = r.noApproval;
+  const f = r.developerFailure;
+  const rows: BarRow[] = [
+    { id: 'na-protected', label: 'התכנית לא מאושרת — מוגן', value: n.protected, text: money(n.protected), color: C.good },
+    { id: 'na-partial', label: 'התכנית לא מאושרת — מוגן חלקית', value: n.partial, text: money(n.partial), color: SERIES[3] },
+    { id: 'na-unprotected', label: 'התכנית לא מאושרת — בלי הגנה', value: n.unprotected, text: money(n.unprotected), color: C.bad },
+    { id: 'df-protected', label: 'היזם קורס — עם ערבות', value: f.protected, text: money(f.protected), color: C.good },
+    { id: 'df-unprotected', label: 'היזם קורס — בלי ערבות', value: f.unprotected, text: money(f.unprotected), color: C.bad },
+  ].filter((x) => x.value >= 1000);
+  if (!rows.length) return null;
+  return (
+    <Figure title="מה בסיכון אם משהו משתבש" sub="הפסד אפשרי לפי מצב החוזה (הקרקע נשארת שלכם בכל מקרה)">
+      <BarList rows={rows} />
     </Figure>
   );
 }

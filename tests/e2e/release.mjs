@@ -89,36 +89,67 @@ const badNumbers = async (where) => {
   if (bad.length) failures.push(`numbers (${where}): ${[...new Set(bad)].slice(0, 5).join(' | ')}`);
 };
 await badNumbers('summary');
-// Result options are an accordion: one open at a time (the first by default); each, when opened, shows where all
-// its rights go, its money timeline and its risk factors, and the others close.
-const cards = page.locator('.priority-card');
+// Guided results: each option on its own step (the direction first, fully open, with where all its rights go, its
+// money timeline and its risk factors), then all options together as an accordion — one open at a time.
+const tourChecks = async (card, where) => {
+  if (!(await card.locator('figure.viz[aria-label="לאן הולכות הזכויות"]').isVisible())) failures.push(`${where}: no rights chart`);
+  if (!(await card.locator('.milestones').isVisible())) failures.push(`${where}: no money timeline`);
+  if (!(await card.locator('.risk-meter').first().isVisible())) failures.push(`${where}: no risk meter`);
+  await badNumbers(where);
+};
+const stepper = page.locator('.results-stepper');
+const nSteps = await stepper.locator('.rs-btn').count();
+if (nSteps < 2) failures.push(`results stepper has ${nSteps} steps`);
+for (let k = 0; k < nSteps - 1; k += 1) {
+  const shown = page.locator('.priorities .priority-card');
+  if ((await shown.count()) !== 1) failures.push(`results step ${k + 1}: ${await shown.count()} cards shown (expected 1)`);
+  await tourChecks(shown.first(), `results step ${k + 1}`);
+  // Keyboard: the next-step button is reachable and works.
+  await page.locator('.tour-nav .btn-primary').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+}
+if ((await stepper.locator('[aria-current="step"]').textContent())?.includes('כל האפשרויות') !== true) failures.push('results: the last step is not "all options"');
+const cards = page.locator('.priorities .priority-card');
 const nCards = await cards.count();
-if (nCards === 0) failures.push('no route cards');
+if (nCards !== nSteps - 1) failures.push(`all options: ${nCards} cards for ${nSteps - 1} options`);
 const openCount = async () => page.locator('.priority-card .route-toggle[aria-expanded="true"]').count();
-if ((await openCount()) !== 1) failures.push(`results: ${await openCount()} options open at start (expected 1)`);
+if ((await openCount()) !== 1) failures.push(`all options: ${await openCount()} open at start (expected 1)`);
 for (let k = 0; k < nCards; k += 1) {
   const card = cards.nth(k);
-  const toggle = card.locator('.route-toggle');
+  const toggle = card.locator('button.route-toggle');
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-  if (!(await card.locator('figure.viz[aria-label="לאן הולכות הזכויות"]').isVisible())) failures.push(`route card ${k + 1}: no rights chart when open`);
-  if (!(await card.locator('.milestones').isVisible())) failures.push(`route card ${k + 1}: no money timeline when open`);
-  if (!(await card.locator('.risk-meter').first().isVisible())) failures.push(`route card ${k + 1}: no risk meter when open`);
-  if ((await openCount()) !== 1) failures.push(`results: opening card ${k + 1} left ${await openCount()} open`);
-  await badNumbers(`route card ${k + 1}`);
+  await tourChecks(card, `all options, card ${k + 1}`);
+  if ((await openCount()) !== 1) failures.push(`all options: opening card ${k + 1} left ${await openCount()} open`);
 }
-if (nCards > 0) await cards.first().locator('.route-toggle').click();
 
 // Advanced view, offer check: nothing sent, nothing stored.
 await page.getByRole('switch', { name: /תצוגה מתקדמת/ }).check();
 await page.waitForSelector('#offer-title');
 await page.waitForFunction(() => !document.querySelector('.results-updating'), null, { timeout: 15_000 });
 await axe('advanced view');
-await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+await page.evaluate(() => document.querySelectorAll('details:not([name])').forEach((d) => (d.open = true)));
 await badNumbers('advanced view');
+// The detail sections are one accordion (one open at a time): open each, check its numbers, charts and overflow.
+const sectionSummaries = page.locator('details[name="advanced-detail"] > summary');
+const seenFigures = new Set();
+const overflowing = new Set();
+for (let k = 0; k < (await sectionSummaries.count()); k += 1) {
+  await sectionSummaries.nth(k).click();
+  await page.waitForTimeout(300);
+  const open = await page.locator('details[name="advanced-detail"][open]').count();
+  if (open !== 1) failures.push(`advanced: ${open} sections open after opening section ${k + 1}`);
+  await badNumbers(`advanced section ${k + 1}`);
+  const r = await page.evaluate(() => {
+    const vis = [...document.querySelectorAll('figure.viz')].filter((f) => f.getBoundingClientRect().width > 0);
+    return { names: vis.map((f) => f.getAttribute('aria-label')), over: vis.filter((f) => f.scrollWidth - f.clientWidth > 1).map((f) => f.getAttribute('aria-label')) };
+  });
+  r.names.forEach((n, i) => seenFigures.add(`${n}#${i}`));
+  r.over.forEach((n) => overflowing.add(n));
+}
 const figures = await page.locator('figure.viz').count();
-if (figures < 15) failures.push(`advanced view shows only ${figures} charts`);
-const overflowing = await page.evaluate(() => [...document.querySelectorAll('figure.viz')].filter((f) => f.scrollWidth - f.clientWidth > 1).map((f) => f.getAttribute('aria-label')));
-if (overflowing.length) failures.push(`charts overflow: ${overflowing.join(', ')}`);
+if (figures < 15) failures.push(`advanced view has only ${figures} charts`);
+if (overflowing.size) failures.push(`charts overflow: ${[...overflowing].join(', ')}`);
 const before = requests.length;
 const offer = page.locator('section[aria-labelledby="offer-title"]');
 // Keyboard: from the panel's heading, Tab to the fields, type a decimal %, and choose the VAT payer.

@@ -569,12 +569,15 @@ export function LineChart({
   xLabel,
   yFormat,
   height = 220,
+  markers = [],
 }: {
   series: { label: string; color: string; ys: number[] }[];
   xs: number[];
   xLabel: (x: number) => string;
   yFormat: (y: number) => string;
   height?: number;
+  /** Vertical lines at milestones (x on the same scale as xs), labelled. */
+  markers?: { x: number; label: string }[];
 }) {
   const uid = useId().replace(/:/g, '');
   const data = useMemo(() => xs.map((x, i) => Object.fromEntries([['x', x], ...series.map((s, j) => [`s${j}`, s.ys[i]])])), [xs, series]);
@@ -601,6 +604,9 @@ export function LineChart({
             ) : null
           }
         />
+        {markers.map((m) => (
+          <ReferenceLine key={m.label} x={m.x} stroke="#6b7280" strokeDasharray="4 4" label={{ value: m.label, position: 'insideTopLeft', fill: '#374151', fontSize: 12 }} />
+        ))}
         {series.map((s, j) =>
           j === 0 ? (
             <Area key={j} type="monotone" dataKey={`s${j}`} name={s.label} stroke={s.color} strokeWidth={2.5} fill={`url(#${uid}-g${j})`} dot={false} activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }} {...anim()} />

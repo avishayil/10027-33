@@ -20,6 +20,9 @@ const audit = async (page, where) => {
   const found = await page.evaluate(() => {
     const out = [];
     const shown = (el) => {
+      // Content of a closed <details> (other than its summary) is not shown.
+      const d = el.closest('details');
+      if (d && !d.open && !el.closest('summary')) return false;
       for (let p = el; p && p !== document.body; p = p.parentElement) {
         const s = getComputedStyle(p);
         const b = p.getBoundingClientRect();
@@ -110,7 +113,7 @@ const popups = async (page, where) => {
 
 const settle = async (page) => {
   await page.waitForFunction(() => !document.querySelector('.results-updating'), null, { timeout: 30_000 });
-  await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+  await page.evaluate(() => document.querySelectorAll('details:not([name])').forEach((d) => (d.open = true)));
   await page.waitForTimeout(900);
 };
 
@@ -150,12 +153,18 @@ for (const width of [360, 390, 768, 1280]) {
   await settle(page);
   await audit(page, at('results'));
   await popups(page, at('results'));
-  // Each option card, opened in turn (one open at a time).
-  const toggles = page.locator('.priority-card .route-toggle');
+  // Each guided step, then the final screen with each option opened in turn (one open at a time).
+  const steps = await page.locator('.results-stepper .rs-btn').count();
+  for (let k = 1; k < steps; k += 1) {
+    await page.locator('.results-stepper .rs-btn').nth(k).click();
+    await page.waitForTimeout(400);
+    await audit(page, at(`results step ${k + 1}`));
+  }
+  const toggles = page.locator('.priority-card button.route-toggle');
   for (let k = 1; k < (await toggles.count()); k += 1) {
     await toggles.nth(k).click();
     await page.waitForTimeout(400);
-    await audit(page, at(`results, option ${k + 1} open`));
+    await audit(page, at(`all options, option ${k + 1} open`));
   }
   if ((await toggles.count()) > 1) await toggles.first().click();
   await page.getByRole('switch', { name: /תצוגה מתקדמת/ }).check();
@@ -163,6 +172,15 @@ for (const width of [360, 390, 768, 1280]) {
   await settle(page);
   await audit(page, at('advanced'));
   await popups(page, at('advanced'));
+  // The detail sections are one accordion: open each in turn and check it.
+  const sections = page.locator('details[name="advanced-detail"] > summary');
+  for (let k = 0; k < (await sections.count()); k += 1) {
+    await sections.nth(k).click();
+    await page.waitForTimeout(500);
+    const openN = await page.locator('details[name="advanced-detail"][open]').count();
+    if (openN !== 1) failures.push(at(`advanced: ${openN} sections open after opening section ${k + 1} (expected 1)`));
+    await audit(page, at(`advanced, section ${k + 1} open`));
+  }
   await page.close();
 }
 await browser.close();

@@ -172,6 +172,7 @@ export default function App() {
                   goal={(engine.analysis?.profile ?? profile!).goal}
                   combinationPct={(engine.analysis?.terms ?? terms).combinationPct}
                   developerMarkup={(engine.analysis?.terms ?? terms).developerMarkup}
+                  config={engine.analysis?.config ?? analysisConfig}
                 />
                 <FollowUps questions={result.followUpQuestions} onAnswer={edit} />
                 <TermsCard engine={engine} />

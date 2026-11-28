@@ -144,10 +144,13 @@ export function RouteBody({
   statusOf,
   open,
   onToggle,
+  collapsible = true,
 }: {
   p: PriorityRoute;
   open: boolean;
   onToggle: () => void;
+  /** False on the guided results steps: the card is always open and its header is not a toggle. */
+  collapsible?: boolean;
   rank: number;
   R: number;
   combinationPct: number;
@@ -197,17 +200,23 @@ export function RouteBody({
         )}
       </span>
       <StatusPill p={p} />
-      <span className="route-chevron" aria-hidden="true">
-        <CaretDown size={20} weight="bold" />
-      </span>
+      {collapsible && (
+        <span className="route-chevron" aria-hidden="true">
+          <CaretDown size={20} weight="bold" />
+        </span>
+      )}
     </>
   );
   return (
     <>
       <h3 className="route-head-h">
-        <button type="button" className={`route-head route-toggle ${open ? 'is-open' : ''}`} aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
-          {head}
-        </button>
+        {collapsible ? (
+          <button type="button" className={`route-head route-toggle ${open ? 'is-open' : ''}`} aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
+            {head}
+          </button>
+        ) : (
+          <span className="route-head route-toggle route-static">{head}</span>
+        )}
       </h3>
       <div id={bodyId} className="route-body" hidden={!open}>
         {open && <RouteDetails p={p} R={R} combinationPct={combinationPct} config={config} note={note} explanation={explanation} hero={hero} statusOf={statusOf} />}
