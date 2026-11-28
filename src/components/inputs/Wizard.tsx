@@ -1,14 +1,14 @@
-import { LockSimple } from '@phosphor-icons/react';
+import { LockSimple, ShieldCheck, Timer } from '@phosphor-icons/react';
 /**
  * First-run onboarding: one question per step, so every user sees the important assumptions
  * before the first recommendation. Re-opened from the main screen to edit an answer.
  */
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { PROJECT_CONFIG } from '../../data/config';
-import { calculateRights } from '../../domain/rights';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { DecisionEngine } from '../../hooks/useDecisionEngine';
-import { formatCurrency, formatNumber } from '../../utils/format';
 import { BasisField, CapitalField, describeAnswers, GoalFields, LandFields, OfferFields, RepaymentFields, TermsFields } from './fields';
+import { WelcomeScene } from '../charts/Illustrations';
+import { AssumptionBoard, CapitalUnlocks, GoalPreview, ProjectDates, RepaymentReach, WizardStepper } from './WizardVisuals';
+import { SummaryTiles } from './SummaryTiles';
 
 export const WIZARD_STEPS = ['welcome', 'land', 'capital', 'repayment', 'goal', 'terms', 'summary'] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
@@ -20,40 +20,6 @@ interface Props {
   editing: boolean;
   initialRemember: boolean;
   onFinish: (remember: boolean) => void;
-}
-
-function KeyAssumptions() {
-  const m = PROJECT_CONFIG.market;
-  const items: { text: ReactNode; tag: string; tagClass: string }[] = [
-    {
-      text: (
-        <>
-          הזכאות שלכם לפי <strong>חלקכם בטבלת ההקצאה</strong>: כל 167 מ״ר ≈{' '}
-          <strong>{formatNumber(calculateRights(167, PROJECT_CONFIG).apartmentEquivalents, 2)} שוות-ערך לדירת 100 מ״ר</strong> (במגרש 149)
-        </>
-      ),
-      tag: 'טבלה רשמית',
-      tagClass: 'verif-verified',
-    },
-    { text: <>שווי דירה חדשה בחדרה: <strong>{formatCurrency(m.apartmentValuePerSqm)} למ״ר</strong> (דירה של 100 מ״ר)</>, tag: 'מדווח', tagClass: 'verif-reported' },
-    { text: <>עלות בנייה: <strong>{formatCurrency(PROJECT_CONFIG.construction.costPerSqm)} למ״ר</strong> לפני מע״מ ורווח יזמי</>, tag: 'הנחה', tagClass: 'verif-assumed' },
-    { text: <>מחיר שיזם ישלם על זכויות: <strong>{formatCurrency(m.developerRightsSaleScenario.pricePerOriginalSqm)} למ״ר</strong> — תרחיש, לא הצעה קיימת</>, tag: 'לא מאומת', tagClass: 'verif-assumed' },
-    { text: <>היטל השבחה: <strong>50%</strong> מעליית השווי בטבלת האיזון; מס שבח: רזרבה של <strong>25% מהרווח</strong></>, tag: 'חוק / אומדן', tagClass: 'verif-verified' },
-    { text: <>יזם שמשלם את המסים שלכם מגלם אותם ב<strong>אחוז קומבינציה נמוך יותר</strong>. לכן בשלב הבא תסמנו מה ההצעה כוללת. ברירת המחדל: היזם משלם את היטל ההשבחה, ומס השבח והמע״מ על שירותי הבנייה עליכם (אפשר לממן אותם בהלוואת מסים מהיזם או מהבנק)</>, tag: 'מקובל', tagClass: 'verif-reported' },
-    { text: <>ריבית משכנתא: <strong>5%</strong>, ובתרחיש השמרני 7%</>, tag: 'מדווח', tagClass: 'verif-reported' },
-    { text: <>יזם צפוי להקצות לשירותי בנייה רק <strong>20%–30% מהדירות במגרש</strong> (כ-100 יח״ד), <strong>דירה אחת לכל היותר</strong> לבעלים — ומי שהקומבינציה כבר נותנת לו דירה שלמה (כ-3 זכויות ומעלה) צפוי לקבל קומבינציה מלאה</>, tag: 'הנחה', tagClass: 'verif-assumed' },
-    { text: <>התכנית (עדכון 106(ב)) <strong>טרם אושרה סופית</strong> — הזכויות עדיין מוצעות</>, tag: 'סטטוס', tagClass: 'verif-reported' },
-  ];
-  return (
-    <ul className="key-assumptions">
-      {items.map((it, idx) => (
-        <li key={idx}>
-          <span>{it.text}</span>
-          <span className={`verif ${it.tagClass}`}>{it.tag}</span>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, onFinish }: Props) {
@@ -134,18 +100,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
 
   return (
     <main className="wizard">
-      <div className="wizard-progress" aria-hidden={step === 'welcome'}>
-        {step !== 'welcome' && (
-          <>
-            <span className="wizard-count">
-              שלב {index} מתוך {WIZARD_STEPS.length - 1}
-            </span>
-            <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${(index / (WIZARD_STEPS.length - 1)) * 100}%` }} />
-            </div>
-          </>
-        )}
-      </div>
+      {step !== 'welcome' && <WizardStepper step={step} editing={editing} isDone={(x) => valid[x]} onGo={go} />}
 
       <form className="card wizard-card" onSubmit={next} noValidate>
         <h2 ref={headingRef} tabIndex={-1} className="wizard-title">
@@ -155,27 +110,67 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
 
         {step === 'welcome' && (
           <div className="welcome">
+            <WelcomeScene />
             <p>
               בעזרת 4 שאלות קצרות נבדוק את כל הדרכים לממש את הזכויות שלכם במתחם 13 — מכירה, קומבינציה, שירותי בנייה
               ושילובים ביניהם — ונמליץ על המסלול שמתאים ליכולת הכלכלית שלכם.
             </p>
+            <ol className="how-it-works" aria-label="איך זה עובד">
+              <li>
+                <span className="how-n" aria-hidden="true">1</span>
+                <strong>הקרקע שלכם</strong>
+                <span>כמה מ״ר יש לכם בחלקה 33</span>
+              </li>
+              <li>
+                <span className="how-n" aria-hidden="true">2</span>
+                <strong>היכולת שלכם</strong>
+                <span>כסף פנוי, החזר חודשי ומה חשוב לכם</span>
+              </li>
+              <li>
+                <span className="how-n" aria-hidden="true">3</span>
+                <strong>הדרך המתאימה</strong>
+                <span>דירות, כסף וסיכון — בכל מסלול</span>
+              </li>
+            </ol>
             <ul className="welcome-points">
-              <li>⏱️ לוקח כדקה.</li>
               <li className="icon-line">
-                <LockSimple size={18} weight="duotone" aria-hidden="true" />
+                <Timer size={20} weight="duotone" aria-hidden="true" />
+                לוקח כדקה.
+              </li>
+              <li className="icon-line">
+                <LockSimple size={20} weight="duotone" aria-hidden="true" />
                 הכול מחושב בדפדפן שלכם. שום נתון לא נשלח לשום מקום.
               </li>
-              <li>📐 התוצאות הן אומדנים — לא שומה, ייעוץ משפטי, מס או אישור בנק.</li>
+              <li className="icon-line">
+                <ShieldCheck size={20} weight="duotone" aria-hidden="true" />
+                התוצאות הן אומדנים — לא שומה, ייעוץ משפטי, מס או אישור בנק.
+              </li>
             </ul>
           </div>
         )}
         {step === 'land' && <LandFields engine={engine} />}
-        {step === 'capital' && <CapitalField engine={engine} />}
-        {step === 'repayment' && <RepaymentFields engine={engine} />}
-        {step === 'goal' && <GoalFields engine={engine} name="wizard-goal" />}
+        {step === 'capital' && (
+          <>
+            <CapitalField engine={engine} />
+            <CapitalUnlocks engine={engine} />
+          </>
+        )}
+        {step === 'repayment' && (
+          <>
+            <RepaymentFields engine={engine} />
+            <RepaymentReach engine={engine} />
+          </>
+        )}
+        {step === 'goal' && (
+          <>
+            <GoalFields engine={engine} name="wizard-goal" />
+            <GoalPreview engine={engine} />
+          </>
+        )}
         {step === 'terms' && (
           <>
-            <KeyAssumptions />
+            <AssumptionBoard />
+            <ProjectDates />
             <h3 className="wizard-subtitle">התנאים שאתם מניחים מול היזם</h3>
             <TermsFields engine={engine} />
             <label className="ack">
@@ -186,17 +181,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
         )}
         {step === 'summary' && (
           <>
-            <dl className="summary-list">
-              {rows.map((r) => (
-                <div key={r.step} className={valid[r.step] ? '' : 'summary-invalid'}>
-                  <dt>{r.label}</dt>
-                  <dd>{r.value}</dd>
-                  <button type="button" className="link-btn" onClick={() => go(r.step)} aria-label={`שינוי: ${r.label}`}>
-                    שינוי
-                  </button>
-                </div>
-              ))}
-            </dl>
+            <SummaryTiles engine={engine} rows={rows} valid={valid} onGo={go} />
             <BasisField engine={engine} />
             <OfferFields engine={engine} />
             <label className="ack">

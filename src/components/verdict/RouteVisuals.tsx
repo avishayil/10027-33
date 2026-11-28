@@ -3,9 +3,10 @@
  * loans and risk — and the other options as cards with the same parts. Every number is visible text; icons and
  * pictograms illustrate it.
  */
-import { CheckCircle, Handshake, LockSimple, Question, XCircle } from '@phosphor-icons/react';
+import { CaretDown, CheckCircle, Handshake, LockSimple, Question, XCircle } from '@phosphor-icons/react';
+import { useId } from 'react';
 import type { DecisionResult, ProjectConfig, StrategyResult } from '../../domain/types';
-import { debtLabel, strategyTitle } from '../../optimizer/explain';
+import { debtLabel, RISK_LABELS, riskLevel, strategyTitle } from '../../optimizer/explain';
 import { FAMILY_LABELS, PAYMENT_METHOD, type PriorityRoute, type RouteOption } from '../../optimizer/families';
 import { routeMilestones } from '../../optimizer/milestones';
 import { dealFlow, outcomeOf, pocketItems } from '../../optimizer/visuals';
@@ -47,14 +48,14 @@ export function OutcomePicture({ r, big = false }: { r: StrategyResult; big?: bo
   const parts: string[] = [];
   if (o.wholeApartments > 0) parts.push(`${o.wholeApartments === 1 ? 'דירה שלמה' : `${o.wholeApartments} דירות שלמות`}${rooms}`);
   if (kept > 1e-6) parts.push(`${formatNumber(kept, 2)} מדירה — בעלות משותפת, לא סחיר`);
-  if (o.fraction > 1e-6 && (o.fractionMode === 'cash' || o.fractionMode === 'pool')) parts.push(o.fractionMode === 'cash' ? 'חלק הדירה נפדה בכסף במסירה' : 'חלק הדירה נמכר ביחידת סל');
+  if (o.settledFraction > 1e-6) parts.push(o.fractionMode === 'cash' ? `כסף על ${formatNumber(o.settledFraction, 2)} מדירה — היזם קונה אותה במסירה` : `כסף על ${formatNumber(o.settledFraction, 2)} מדירה — ממכירת יחידת סל`);
   if (homes < 1e-6) {
     return (
       <div className="outcome outcome-cash">
         <UnitPictogram value={1} icon={Coins} tone="third" size={big ? 56 : 40} label="כסף, בלי דירה" />
         <p className="outcome-text">
-          {o.fraction > 1e-6 && (o.fractionMode === 'cash' || o.fractionMode === 'pool')
-            ? `כסף על חלק הדירה (${formatNumber(o.fraction, 2)}) — ${o.fractionMode === 'cash' ? 'היזם קונה אותו במסירה' : 'ממכירת יחידת סל עם בעלים אחרים'}`
+          {o.settledFraction > 1e-6
+            ? `כסף על חלק הדירה (${formatNumber(o.settledFraction, 2)}) — ${o.fractionMode === 'cash' ? 'היזם קונה אותו במסירה' : 'ממכירת יחידת סל עם בעלים אחרים'}`
             : o.priceDependent
               ? 'כסף — הסכום תלוי במחיר שעוד לא ידוע'
               : 'כסף, בלי דירה'}
@@ -141,8 +142,12 @@ export function RouteBody({
   explanation,
   hero = false,
   statusOf,
+  open,
+  onToggle,
 }: {
   p: PriorityRoute;
+  open: boolean;
+  onToggle: () => void;
   rank: number;
   R: number;
   combinationPct: number;
@@ -155,24 +160,86 @@ export function RouteBody({
 }) {
   const r = p.r;
   const FamilyIcon = FAMILY_ICONS[p.family];
+  const bodyId = useId();
+  const o = outcomeOf(r);
+  const peek = [
+    o.wholeApartments > 0
+      ? o.wholeApartments === 1
+        ? 'דירה שלמה'
+        : `${o.wholeApartments} דירות שלמות`
+      : o.fraction > 1e-6 && o.fractionMode === 'kept'
+        ? `${formatNumber(o.fraction, 2)} מדירה`
+        : o.settledFraction > 1e-6
+          ? `כסף על ${formatNumber(o.settledFraction, 2)} מדירה`
+          : 'כסף, בלי דירה',
+    `מכיסכם ${r.personalCapitalRequired > 1 ? formatCompactCurrency(r.personalCapitalRequired) : '₪0'}`,
+    r.mortgageRequired > 1 ? `${debtLabel(r)} ${formatCompactCurrency(r.mortgageRequired)}` : 'בלי הלוואה',
+    RISK_LABELS[riskLevel(r).level],
+  ];
+  const head = (
+    <>
+      <span className="route-icon" aria-hidden="true">
+        <FamilyIcon size={hero ? 30 : 24} weight="duotone" />
+      </span>
+      <span className="route-head-text">
+        <span className="priority-rank">
+          {hero ? 'הכיוון שלכם · ' : ''}
+          {RANK_LABELS[rank]} · {FAMILY_LABELS[p.family]}
+        </span>
+        <span className="route-title">{strategyTitle(r)}</span>
+        {PAYMENT_METHOD[r.strategyType] && <span className="priority-method">דרך התשלום: {PAYMENT_METHOD[r.strategyType]}</span>}
+        {!open && (
+          <span className="route-peek">
+            {peek.map((x) => (
+              <span key={x}>{x}</span>
+            ))}
+          </span>
+        )}
+      </span>
+      <StatusPill p={p} />
+      <span className="route-chevron" aria-hidden="true">
+        <CaretDown size={20} weight="bold" />
+      </span>
+    </>
+  );
+  return (
+    <>
+      <h3 className="route-head-h">
+        <button type="button" className={`route-head route-toggle ${open ? 'is-open' : ''}`} aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
+          {head}
+        </button>
+      </h3>
+      <div id={bodyId} className="route-body" hidden={!open}>
+        {open && <RouteDetails p={p} R={R} combinationPct={combinationPct} config={config} note={note} explanation={explanation} hero={hero} statusOf={statusOf} />}
+      </div>
+    </>
+  );
+}
+
+function RouteDetails({
+  p,
+  R,
+  combinationPct,
+  config,
+  note,
+  explanation,
+  hero,
+  statusOf,
+}: {
+  p: PriorityRoute;
+  R: number;
+  combinationPct: number;
+  config: ProjectConfig;
+  note: string | null;
+  explanation: string;
+  hero: boolean;
+  statusOf: (v: RouteOption) => string | null;
+}) {
+  const r = p.r;
   const flow = dealFlow(r, R, combinationPct);
   const ms = routeMilestones(r, config);
   return (
     <>
-      <header className="route-head">
-        <span className="route-icon" aria-hidden="true">
-          <FamilyIcon size={hero ? 30 : 24} weight="duotone" />
-        </span>
-        <div className="route-head-text">
-          <p className="priority-rank">
-            {hero ? 'הכיוון שלכם · ' : ''}
-            {RANK_LABELS[rank]} · {FAMILY_LABELS[p.family]}
-          </p>
-          <h3>{strategyTitle(r)}</h3>
-          {PAYMENT_METHOD[r.strategyType] && <p className="priority-method">דרך התשלום: {PAYMENT_METHOD[r.strategyType]}</p>}
-        </div>
-        <StatusPill p={p} />
-      </header>
       {note && (
         <p className={`route-note route-note-${p.kind === 'fits' ? 'warn' : p.kind === 'price' ? 'warn' : 'bad'}`}>
           <Question size={18} weight="duotone" aria-hidden="true" />

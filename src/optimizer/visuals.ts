@@ -23,6 +23,8 @@ export interface Outcome {
   fraction: number;
   /** How the fraction is settled: cash from the developer, a pooled unit sold, or kept as joint ownership. */
   fractionMode: 'cash' | 'pool' | 'kept' | null;
+  /** The part of an apartment settled in money (cash buy-back or a pooled unit sold); 0 when none. */
+  settledFraction: number;
   /** Cash received minus cash paid up to delivery (today's prices). */
   cashNet: number;
   debtAtDelivery: number;
@@ -39,6 +41,7 @@ export function outcomeOf(r: StrategyResult): Outcome {
     rooms: p.apartmentRooms,
     fraction,
     fractionMode: fraction > 1e-6 ? (p.fractionSettled?.mode ?? 'kept') : p.fractionSettled ? p.fractionSettled.mode : null,
+    settledFraction: p.fractionSettled?.share ?? 0,
     cashNet: r.delivery.ownerCashIn - r.delivery.ownerCashOut,
     debtAtDelivery: r.delivery.debtAtDelivery,
     netPosition: r.delivery.netPosition,
@@ -103,7 +106,7 @@ export function dealFlow(r: StrategyResult, R: number, combinationPct: number): 
   const parts: string[] = [];
   if (o.wholeApartments > 0) parts.push(o.wholeApartments === 1 ? 'דירה שלמה' : `${o.wholeApartments} דירות שלמות`);
   if (o.fraction > 1e-6 && o.fractionMode === 'kept') parts.push(`${formatNumber(o.fraction, 2)} מדירה`);
-  if (o.fractionMode === 'cash' || o.fractionMode === 'pool') parts.push('חלק הדירה נפדה בכסף');
+  if (o.settledFraction > 1e-6) parts.push(`כסף על ${formatNumber(o.settledFraction, 2)} מדירה`);
   if (!parts.length) parts.push(o.priceDependent ? 'כסף — תלוי במחיר' : 'כסף');
   steps.push({ id: 'result', kind: 'result', label: 'מה מקבלים', value: parts.join(' + ') });
   return steps;

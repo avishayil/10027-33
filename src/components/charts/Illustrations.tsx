@@ -142,10 +142,10 @@ export function ParcelZoom({ parcelSqm, lotId, lotSqm, holdingSqm }: { parcelSqm
         <rect x="6" y="8" width="188" height="104" rx="10" fill="#eef5ee" stroke="#9cc5aa" />
         <rect x="104" y="22" width="78" height="76" rx="8" fill="#e3edfb" stroke={C.owner} strokeWidth="1.5" />
         <rect x="150" y="62" width="22" height="26" rx="4" fill={C.owner} />
-        <text x="96" y="104" textAnchor="end" fontSize="10" fill="#4b5563" direction="rtl">
+        <text x="96" y="104" textAnchor="start" fontSize="13" fill="#4b5563" direction="rtl">
           חלקה 33
         </text>
-        <text x="176" y="36" textAnchor="end" fontSize="10" fill="#1f2937" direction="rtl">
+        <text x="176" y="38" textAnchor="start" fontSize="13" fill="#1f2937" direction="rtl">
           מגרש {lotId}
         </text>
       </svg>
@@ -160,7 +160,7 @@ export function ParcelZoom({ parcelSqm, lotId, lotSqm, holdingSqm }: { parcelSqm
         </li>
         <li>
           <span className="sw sw-you" aria-hidden="true" />
-          החלק שלכם בחלקה: {formatNumber(holdingSqm, 1)} מ״ר
+          החלק שלכם בחלקה: {formatNumber(holdingSqm, holdingSqm % 1 === 0 ? 0 : 1)} מ״ר
         </li>
       </ul>
     </figure>

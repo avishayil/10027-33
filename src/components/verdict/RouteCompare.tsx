@@ -27,7 +27,7 @@ interface Metric {
   lowerIsBetter?: boolean;
 }
 
-export function RouteCompareGlance({ items, goal }: { items: PriorityRoute[]; goal: Goal }) {
+export function RouteCompareGlance({ items, goal, onOpen }: { items: PriorityRoute[]; goal: Goal; onOpen?: (family: DealFamily) => void }) {
   if (items.length < 2) return null;
   const m = MEASURES[goal];
   const unknownPrice = (p: PriorityRoute) => p.kind === 'price' || !!p.r.priceDependency;
@@ -77,11 +77,13 @@ export function RouteCompareGlance({ items, goal }: { items: PriorityRoute[]; go
           const I = FAMILY_ICONS[p.family];
           return (
             <li key={p.family} className={`glance-opt glance-opt-${i}`}>
-              <span className="glance-badge" aria-hidden="true">
-                {i + 1}
-              </span>
-              <I size={20} weight="duotone" aria-hidden="true" />
-              <span>{FAMILY_SHORT[p.family]}</span>
+              <button type="button" className="glance-open" onClick={() => onOpen?.(p.family)} aria-label={`פתיחת אפשרות ${i + 1}: ${FAMILY_SHORT[p.family]}`}>
+                <span className="glance-badge" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <I size={20} weight="duotone" aria-hidden="true" />
+                <span>{FAMILY_SHORT[p.family]}</span>
+              </button>
             </li>
           );
         })}

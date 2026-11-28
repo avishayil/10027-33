@@ -38,7 +38,10 @@ export function ThresholdLadder({
           const v = val(r);
           return v === null ? null : <span key={r.id} className={`ladder-tick ${r.reachable ? 'ok' : 'no'}`} style={{ insetInlineStart: pos(v) }} />;
         })}
-        <span className="ladder-pointer" style={{ insetInlineStart: pos(pointer.value) }}>
+        <span
+          className={`ladder-pointer ${pointer.value / max < 0.2 ? 'at-start' : pointer.value / max > 0.8 ? 'at-end' : ''}`}
+          style={{ insetInlineStart: pos(pointer.value) }}
+        >
           <span className="ladder-pointer-label">{pointer.label}</span>
         </span>
       </div>

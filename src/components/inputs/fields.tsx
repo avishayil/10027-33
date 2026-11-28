@@ -7,6 +7,8 @@ import type { Goal, TaxArrangement } from '../../domain/types';
 import type { DecisionEngine } from '../../hooks/useDecisionEngine';
 import { GOAL_LABELS } from '../../optimizer/explain';
 import { formatCurrency, formatNumber } from '../../utils/format';
+import { CombinationPicture, LandToRights, QuoteStack, WhoPaysTaxes } from './WizardVisuals';
+import { GOAL_ICONS } from '../charts/icons';
 
 /**
  * The three questions a landowner actually asks: what pays best, do I end up with an apartment, can I avoid debt.
@@ -76,9 +78,8 @@ export function MoneyInput({
 }
 
 export function LandFields({ engine }: { engine: DecisionEngine }) {
-  const { inputs: i, errors, result } = engine;
+  const { inputs: i, errors } = engine;
   const ids = { area: useId(), err: useId(), lot: useId() };
-  const rights = result?.rights.apartmentEquivalents ?? 0;
   return (
     <div className="fields">
       <div className="rights-row">
@@ -108,16 +109,13 @@ export function LandFields({ engine }: { engine: DecisionEngine }) {
             ))}
           </div>
         </div>
-        <div className="rights-badge" aria-live="polite">
-          <span>זכויות משוערות לדירה</span>
-          <strong>{errors.area ? '—' : formatNumber(rights, rights % 1 === 0 ? 0 : 2)}</strong>
-        </div>
       </div>
       {errors.area && (
         <p className="field-error" id={ids.err} role="alert">
           {errors.area}
         </p>
       )}
+      <LandToRights engine={engine} />
       <p className="field-hint">
         השטח במ״ר הוא החלק שלכם בחלקה המקורית — רק דרך נוחה לתאר אותו. כל החישובים לפי הטבלאות המעודכנות
         (106(ב)): הזכאות היא חלקכם בשטח המגורים של המגרש — כל {PROJECT_CONFIG.rights.originalAreaSqm} מ״ר ≈{' '}
@@ -257,6 +255,12 @@ export function GoalFields({ engine, name = 'goal' }: { engine: DecisionEngine; 
       {(GOALS.includes(i.goal) ? GOALS : [...GOALS, i.goal]).map((g) => (
         <label key={g} className={`goal-option ${i.goal === g ? 'active' : ''}`}>
           <input type="radio" name={name} checked={i.goal === g} onChange={() => i.setGoal(g)} />
+          <span className="goal-icon" aria-hidden="true">
+            {(() => {
+              const G = GOAL_ICONS[g];
+              return <G size={30} weight="duotone" />;
+            })()}
+          </span>
           <span>
             <strong>{GOAL_LABELS[g]}</strong>
             <span className="goal-hint">{GOAL_HINTS[g]}</span>
@@ -350,6 +354,17 @@ export function TermsFields({ engine }: { engine: DecisionEngine }) {
         onChange={i.setCombinationPct}
         marks={[c.combination.min, c.combination.default, c.combination.max]}
       />
+      {R > 0 && (
+        <CombinationPicture
+          R={R}
+          pct={i.combinationPct}
+          min={c.combination.min}
+          max={c.combination.max}
+          equivalents={(result?.arrangements ?? [])
+            .filter((a) => a.arrangement !== i.taxArrangement && a.combinationPct !== null)
+            .map((a) => ({ label: `שקול ב${ARRANGEMENT_SHORT[a.arrangement]}`, pct: a.combinationPct! }))}
+        />
+      )}
       <div className="field">
         <label htmlFor={arrId}>מה היזם משלם באחוז הזה?</label>
         <select id={arrId} value={i.taxArrangement} onChange={(e) => i.setTaxArrangement(e.target.value as TaxArrangement)}>
@@ -362,6 +377,7 @@ export function TermsFields({ engine }: { engine: DecisionEngine }) {
         <p className="field-hint">
           {OWNER_PAYS[i.taxArrangement]} לא בטוחים? השאירו ״מעורבת״. {eq}
         </p>
+        <WhoPaysTaxes arrangement={i.taxArrangement} />
       </div>
       <RangeField
         label="רווח יזמי בשירותי בנייה"
@@ -372,6 +388,7 @@ export function TermsFields({ engine }: { engine: DecisionEngine }) {
         onChange={i.setDeveloperMarkup}
         marks={[c.developerMarkup.min, c.developerMarkup.max]}
       />
+      <QuoteStack markup={i.developerMarkup} />
     </div>
   );
 }

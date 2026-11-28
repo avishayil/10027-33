@@ -89,10 +89,24 @@ const badNumbers = async (where) => {
   if (bad.length) failures.push(`numbers (${where}): ${[...new Set(bad)].slice(0, 5).join(' | ')}`);
 };
 await badNumbers('summary');
-// Every route card shows where all its rights go.
-const cards = await page.locator('.priority-card').count();
-const withRights = await page.locator('.priority-card figure.viz[aria-label="לאן הולכות הזכויות"]').count();
-if (cards === 0 || withRights !== cards) failures.push(`rights chart on ${withRights} of ${cards} route cards`);
+// Result options are an accordion: one open at a time (the first by default); each, when opened, shows where all
+// its rights go, its money timeline and its risk factors, and the others close.
+const cards = page.locator('.priority-card');
+const nCards = await cards.count();
+if (nCards === 0) failures.push('no route cards');
+const openCount = async () => page.locator('.priority-card .route-toggle[aria-expanded="true"]').count();
+if ((await openCount()) !== 1) failures.push(`results: ${await openCount()} options open at start (expected 1)`);
+for (let k = 0; k < nCards; k += 1) {
+  const card = cards.nth(k);
+  const toggle = card.locator('.route-toggle');
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  if (!(await card.locator('figure.viz[aria-label="לאן הולכות הזכויות"]').isVisible())) failures.push(`route card ${k + 1}: no rights chart when open`);
+  if (!(await card.locator('.milestones').isVisible())) failures.push(`route card ${k + 1}: no money timeline when open`);
+  if (!(await card.locator('.risk-meter').first().isVisible())) failures.push(`route card ${k + 1}: no risk meter when open`);
+  if ((await openCount()) !== 1) failures.push(`results: opening card ${k + 1} left ${await openCount()} open`);
+  await badNumbers(`route card ${k + 1}`);
+}
+if (nCards > 0) await cards.first().locator('.route-toggle').click();
 
 // Advanced view, offer check: nothing sent, nothing stored.
 await page.getByRole('switch', { name: /תצוגה מתקדמת/ }).check();

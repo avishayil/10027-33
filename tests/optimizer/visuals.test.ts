@@ -36,6 +36,7 @@ describe('outcome of a route', () => {
       expect(o.wholeApartments).toBe(r.plan.wholeApartmentsRetained);
       expect(o.rooms).toEqual(r.plan.apartmentRooms);
       expect(o.fraction).toBeCloseTo(r.plan.fractionalShare, 9);
+      expect(o.settledFraction).toBeCloseTo(r.plan.fractionSettled?.share ?? 0, 9);
       expect(o.netPosition).toBe(r.delivery.netPosition);
       expect(o.cashNet).toBeCloseTo(r.delivery.ownerCashIn - r.delivery.ownerCashOut, 6);
       expect(o.priceDependent).toBe(r.priceDependency !== null);

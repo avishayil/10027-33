@@ -150,6 +150,14 @@ for (const width of [360, 390, 768, 1280]) {
   await settle(page);
   await audit(page, at('results'));
   await popups(page, at('results'));
+  // Each option card, opened in turn (one open at a time).
+  const toggles = page.locator('.priority-card .route-toggle');
+  for (let k = 1; k < (await toggles.count()); k += 1) {
+    await toggles.nth(k).click();
+    await page.waitForTimeout(400);
+    await audit(page, at(`results, option ${k + 1} open`));
+  }
+  if ((await toggles.count()) > 1) await toggles.first().click();
   await page.getByRole('switch', { name: /תצוגה מתקדמת/ }).check();
   await page.waitForSelector('#offer-title');
   await settle(page);

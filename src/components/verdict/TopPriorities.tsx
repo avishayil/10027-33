@@ -3,6 +3,7 @@
  * services — ranked, with only the numbers a household needs to decide whether to look further. No route here
  * assumes a requested apartment size. Everything else lives in advanced mode.
  */
+import { useState } from 'react';
 import type { DecisionResult, Goal, ProjectConfig, TaxArrangement } from '../../domain/types';
 import { priorityRoutes, type RouteCondition, type RouteOption } from '../../optimizer/families';
 import { goalGuidance } from '../../optimizer/guidance';
@@ -248,6 +249,14 @@ export function TopPriorities({
   const sale = (goal === 'minimize_risk' || goal === 'immediate_cash') && result.priceConditional.find((p) => p.result.strategyType === 'S01M' || p.result.strategyType === 'S01');
   const heroItem = guide.kind !== 'no_fit' && items[0]?.kind === 'fits' ? items[0] : null;
   const rest = heroItem ? items.slice(1) : items;
+  // One option open at a time (the first by default): opening one collapses the others, so the page stays readable.
+  const [openFamily, setOpenFamily] = useState<string | null>(items[0]?.family ?? null);
+  const open = items.some((p) => p.family === openFamily) ? openFamily : null;
+  const toggle = (f: string) => setOpenFamily((cur) => (cur === f ? null : f));
+  const reveal = (f: string) => {
+    setOpenFamily(f);
+    requestAnimationFrame(() => document.getElementById(`route-${f}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   return (
     <section className="priorities" aria-live="polite" aria-labelledby="priorities-title">
       <h2 id="priorities-title" className="section-title priorities-title">
@@ -267,12 +276,12 @@ export function TopPriorities({
       </p>
       {guide.kind === 'no_fit' && <NoFitHero reasons={guide.reasons} result={result} />}
       {heroItem && (
-        <article className="card priority-card priority-first result-hero" aria-label={`הכיוון שלכם: ${strategyTitle(heroItem.r)}`}>
-          <RouteBody p={heroItem} rank={0} R={R} combinationPct={combinationPct} config={config} note={noteFor(heroItem)} explanation={plainExplanation(heroItem.r, R, combinationPct)} hero statusOf={shortStatus} />
+        <article id={`route-${heroItem.family}`} className="card priority-card priority-first result-hero" aria-label={`הכיוון שלכם: ${strategyTitle(heroItem.r)}`}>
+          <RouteBody p={heroItem} open={open === heroItem.family} onToggle={() => toggle(heroItem.family)} rank={0} R={R} combinationPct={combinationPct} config={config} note={noteFor(heroItem)} explanation={plainExplanation(heroItem.r, R, combinationPct)} hero statusOf={shortStatus} />
         </article>
       )}
       {sale && sale.threshold.required !== null && sale.threshold.required > 0 && <SaleTarget result={result} sale={sale} basisKnown={basisKnown} />}
-      <RouteCompareGlance items={items} goal={goal} />
+      <RouteCompareGlance items={items} goal={goal} onOpen={reveal} />
       {items.length === 0 && (
         <p className="card">אין מסלול שאפשר לחשב עם הנתונים שהזנתם. נסו לשנות את התשובות, או פתחו את התצוגה המתקדמת.</p>
       )}
@@ -283,8 +292,8 @@ export function TopPriorities({
             {rest.map((p) => {
               const i = items.indexOf(p);
               return (
-                <li key={p.family} className="card priority-card">
-                  <RouteBody p={p} rank={i} R={R} combinationPct={combinationPct} config={config} note={noteFor(p)} explanation={plainExplanation(p.r, R, combinationPct)} statusOf={shortStatus} />
+                <li key={p.family} id={`route-${p.family}`} className={`card priority-card ${open === p.family ? 'is-open' : 'is-closed'}`}>
+                  <RouteBody p={p} open={open === p.family} onToggle={() => toggle(p.family)} rank={i} R={R} combinationPct={combinationPct} config={config} note={noteFor(p)} explanation={plainExplanation(p.r, R, combinationPct)} statusOf={shortStatus} />
                 </li>
               );
             })}
