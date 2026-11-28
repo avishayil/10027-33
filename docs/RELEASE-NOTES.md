@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.0.0-rc.11 (2026-11-28) — a live guide
+
+**For owners**
+- **A short guide shows you around** the first time: it points at each part of the questions and of the results and
+  explains it in a sentence. It doesn't come back — unless you delete your saved answers, or press "איך משתמשים?"
+  at the top to see it again.
+
 ## 1.0.0-rc.10 (2026-11-28) — plain language, give vs get
 
 **For owners**

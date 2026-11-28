@@ -14,6 +14,15 @@ import { serve } from './server.mjs';
 
 // Resolved with require() so a globally installed Playwright (NODE_PATH) also works.
 const { chromium } = createRequire(import.meta.url)('playwright');
+
+// The live guide is tested in tour.mjs; here it is marked seen once per tab (a later "forget" still clears it).
+const seedTour = (p) =>
+  p.addInitScript(() => {
+    if (!sessionStorage.getItem('tour-seeded')) {
+      localStorage.setItem('mimush-chacham:tour:v1', JSON.stringify({ wizard: true, results: true }));
+      sessionStorage.setItem('tour-seeded', '1');
+    }
+  });
 const shotDir = process.argv[2];
 // E2E_DIST / E2E_BASE: the build and the base path it is served from (CI tests the deployed build and path).
 const srv = await serve();
@@ -24,6 +33,7 @@ const failures = [];
 const browser = await chromium.launch();
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
   const page = await browser.newPage({ viewport });
+  await seedTour(page);
   const requests = [];
   const errors = [];
   page.on('request', (r) => requests.push(r.url()));

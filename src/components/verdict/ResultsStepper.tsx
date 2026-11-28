@@ -12,7 +12,7 @@ export function ResultsStepper({
 }) {
   const current = steps.findIndex((s) => s.key === at);
   return (
-    <nav className="results-stepper" aria-label="שלבי התוצאה">
+    <nav className="results-stepper" aria-label="שלבי התוצאה" data-tour="results-stepper">
       <p className="sr-only">
         שלב {current + 1} מתוך {steps.length}
       </p>

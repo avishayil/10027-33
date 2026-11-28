@@ -84,16 +84,44 @@ export function saveInputs(inputs: SavedInputs): boolean {
   }
 }
 
-/** Removes everything this app stored in the browser: the saved answers and the display preference (V1 / MH-08). */
-export function clearInputs(): void {
+/**
+ * Removes what this app stored in the browser: the saved answers and the display preference (V1 / MH-08) — and the
+ * "guide seen" flag, unless `keepTour` (finishing the wizard without saving keeps it; "forget" removes everything, so
+ * the guide shows again).
+ */
+export function clearInputs(opts: { keepTour?: boolean } = {}): void {
   try {
     const keys: string[] = [];
     for (let i = 0; i < window.localStorage.length; i += 1) {
       const k = window.localStorage.key(i);
-      if (k && k.startsWith(APP_PREFIX)) keys.push(k);
+      if (k && k.startsWith(APP_PREFIX) && !(opts.keepTour && k === TOUR_KEY)) keys.push(k);
     }
     for (const k of keys) window.localStorage.removeItem(k);
   } catch {
     // Storage unavailable — nothing to clear.
+  }
+}
+
+/** Which guided tours the user has already seen. Not personal data, so it is kept even when answers are not saved. */
+export const TOUR_KEY = `${APP_PREFIX}tour:v1`;
+export type TourId = 'wizard' | 'results';
+
+export function loadTourSeen(): Partial<Record<TourId, boolean>> {
+  try {
+    const raw = window.localStorage.getItem(TOUR_KEY);
+    const o: unknown = raw ? JSON.parse(raw) : {};
+    if (!o || typeof o !== 'object') return {};
+    const r = o as Record<string, unknown>;
+    return { wizard: r.wizard === true, results: r.results === true };
+  } catch {
+    return {};
+  }
+}
+
+export function saveTourSeen(id: TourId): void {
+  try {
+    window.localStorage.setItem(TOUR_KEY, JSON.stringify({ ...loadTourSeen(), [id]: true }));
+  } catch {
+    // Storage unavailable — the guide may show again next time.
   }
 }

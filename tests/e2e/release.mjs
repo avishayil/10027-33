@@ -14,6 +14,15 @@ import { serve } from './server.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+
+// The live guide is tested in tour.mjs; here it is marked seen once per tab (a later "forget" still clears it).
+const seedTour = (p) =>
+  p.addInitScript(() => {
+    if (!sessionStorage.getItem('tour-seeded')) {
+      localStorage.setItem('mimush-chacham:tour:v1', JSON.stringify({ wizard: true, results: true }));
+      sessionStorage.setItem('tour-seeded', '1');
+    }
+  });
 const { default: AxeBuilder } = require('@axe-core/playwright');
 
 const failures = [];
@@ -22,6 +31,7 @@ const srv = await serve();
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await context.newPage();
+await seedTour(page);
 const requests = [];
 const errors = [];
 page.on('request', (r) => requests.push(r.url()));

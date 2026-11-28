@@ -709,4 +709,11 @@ Owner decisions this iteration: the entitlement is the official allocation share
      (`giveGet`, tested). The same own / loan split is used by the money tile, the comparison table, the printout and
      the Excel dashboard. The card grid is balanced (the outcome beside the money and the risk; no duplicate
      apartments tile).
+180. **A live guide** (owner request; WalkMe style, self-made — no library, CSP unchanged). Two short tours point at
+     the real screen with a spotlight and a card (step count, next / back / skip): the wizard tour on the first land
+     question, and the results tour the first time results appear. Each shows once; a "seen" flag (not personal data,
+     so kept even when answers are not saved) lives under the app prefix — finishing the wizard without saving keeps
+     it, "מחיקת התשובות השמורות" removes it, so the guide returns. The header button replays the tour for the current
+     screen. Keyboard: Esc, ← / → (RTL), Tab kept in the card; the element is scrolled so it and the card fit; on
+     phones the card docks to the bottom and the spotlight is clipped for tall elements. tests/e2e/tour.mjs covers it.
 

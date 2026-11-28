@@ -21,7 +21,10 @@ import { DISCLAIMER_SHORT } from './content/sourcesAndDisclaimer';
 import { MAVAT_URL } from './data/parcel33';
 import { useDecisionEngine } from './hooks/useDecisionEngine';
 import { useStackTables } from './hooks/useStackTables';
-import { clearInputs, loadInputs, saveInputs } from './hooks/storage';
+import { clearInputs, loadInputs, loadTourSeen, saveInputs, saveTourSeen } from './hooks/storage';
+import { Tour } from './components/tour/Tour';
+import { TOURS } from './components/tour/steps';
+import { Compass } from '@phosphor-icons/react';
 
 
 // Cards with charts render from the analysed snapshot, which does not change while the user types or drags a slider:
@@ -56,6 +59,9 @@ const readAdvanced = () => {
 export default function App() {
   const contentRef = useRef<HTMLDivElement>(null);
   useStackTables(contentRef);
+  // The live guide: the wizard tour lives in the wizard; the results tour shows once, the first time results appear.
+  const [wizardTourRequest, setWizardTourRequest] = useState(0);
+  const [resultsTour, setResultsTour] = useState(false);
   const [saved] = useState(() => loadInputs());
   const engine = useDecisionEngine(saved);
   const { result, profile, terms, values } = engine;
@@ -100,7 +106,7 @@ export default function App() {
   const finish = (keep: boolean) => {
     setRemember(keep);
     setOnboarded(true);
-    if (!keep) clearInputs();
+    if (!keep) clearInputs({ keepTour: true });
     setView('main');
     window.scrollTo({ top: 0 });
   };
@@ -109,6 +115,14 @@ export default function App() {
     setOffer(EMPTY_OFFER);
     setRemember(false);
   };
+
+  const hasResult = !!result;
+  useEffect(() => {
+    if (view !== 'main' || !hasResult || loadTourSeen().results) return;
+    const t = window.setTimeout(() => setResultsTour(true), 900);
+    return () => window.clearTimeout(t);
+  }, [view, hasResult]);
+  const replayTour = () => (view === 'wizard' ? setWizardTourRequest((n) => n + 1) : setResultsTour(true));
 
   const focus = result?.recommendation ?? result?.ranked[0] ?? null;
   // The cost breakdown is useful even when nothing fits: show the conditional direction (or the first route).
@@ -130,7 +144,20 @@ export default function App() {
         <h1>מתחם 13 – סימולציית עסקאות</h1>
         <p className="subtitle">גלו מהי הדרך הנכונה לממש את זכויות הקרקע שלכם</p>
         <p className="subtitle subtitle-small">חדרה · גוש 10027 חלקה 33</p>
+        <button type="button" className="btn-secondary btn-small tour-replay no-print" onClick={replayTour}>
+          <Compass size={18} weight="duotone" aria-hidden="true" />
+          איך משתמשים? הדרכה קצרה
+        </button>
       </header>
+      {resultsTour && view === 'main' && (
+        <Tour
+          steps={TOURS.results}
+          onClose={() => {
+            setResultsTour(false);
+            saveTourSeen('results');
+          }}
+        />
+      )}
 
       <div id="content" ref={contentRef}>
         {view === 'wizard' ? (
@@ -141,6 +168,7 @@ export default function App() {
             editing={onboarded}
             initialRemember={onboarded ? remember : false}
             onFinish={finish}
+            tourRequest={wizardTourRequest}
           />
         ) : (
           <main className={`main-view ${engine.updating ? 'results-updating' : ''}`} aria-busy={engine.updating || undefined}>
@@ -162,7 +190,7 @@ export default function App() {
               onEdit={edit}
               onForget={forget}
             />
-            <label className="advanced-toggle no-print">
+            <label className="advanced-toggle no-print" data-tour="advanced">
               <input type="checkbox" role="switch" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} />
               <span>
                 <strong>תצוגה מתקדמת</strong>
@@ -226,7 +254,7 @@ export default function App() {
                 <LandReferences result={result} />
                 <ProjectionSection result={result} />
                 <Assumptions areaSqm={profile?.landAreaSqm ?? null} lotId={profile?.lotId ?? null} />
-                <div className="no-print print-actions">
+                <div className="no-print print-actions" data-tour="export">
                   <button type="button" className="btn-primary" onClick={() => window.print()} disabled={engine.updating} title={engine.updating ? 'מחשב את הנתונים החדשים…' : undefined}>
                     הדפסת סיכום לפגישה
                   </button>
@@ -235,7 +263,7 @@ export default function App() {
                 </div>
               </>
             ) : result ? (
-              <div className="no-print print-actions">
+              <div className="no-print print-actions" data-tour="export">
                 <button type="button" className="btn-primary" onClick={() => window.print()} disabled={engine.updating} title={engine.updating ? 'מחשב את הנתונים החדשים…' : undefined}>
                   הדפסת סיכום לפגישה
                 </button>

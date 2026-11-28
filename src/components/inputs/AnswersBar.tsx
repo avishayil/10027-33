@@ -24,7 +24,7 @@ export function AnswersBar({ engine, saved, onEdit, onForget }: Props) {
     { step: 'tax', label: 'מסים', value: a.tax, icon: Receipt },
   ];
   return (
-    <section className="card answers-bar no-print" aria-labelledby="answers-title">
+    <section className="card answers-bar no-print" aria-labelledby="answers-title" data-tour="answers">
       <div className="answers-head">
         <h2 id="answers-title">התשובות שלכם</h2>
         <button type="button" className="btn-secondary btn-small" onClick={() => onEdit('summary')}>

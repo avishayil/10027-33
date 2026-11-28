@@ -41,7 +41,7 @@ const STEP_META: { step: WizardStep; label: string; icon: Icon }[] = [
 export function WizardStepper({ step, editing, isDone, onGo }: { step: WizardStep; editing: boolean; isDone: (s: WizardStep) => boolean; onGo: (s: WizardStep) => void }) {
   const current = STEP_META.findIndex((m) => m.step === step);
   return (
-    <nav className="stepper" aria-label="שלבי השאלון">
+    <nav className="stepper" aria-label="שלבי השאלון" data-tour="stepper">
       <p className="sr-only">
         שלב {current + 1} מתוך {STEP_META.length}
       </p>
@@ -90,7 +90,7 @@ export function LandToRights({ engine }: { engine: DecisionEngine }) {
     { icon: House, value: formatNumber(R, 2), label: 'יחידות דיור לפני מימוש (שוות-ערך ל-100 מ״ר)' },
   ];
   return (
-    <div className="land-visual">
+    <div className="land-visual" data-tour="land-visual">
       <ol className="land-chain" aria-label="מהקרקע לזכויות">
         {chain.map((c, i) => (
           <li key={c.label}>

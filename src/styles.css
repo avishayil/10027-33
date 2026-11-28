@@ -5489,3 +5489,131 @@ td .risk-meter {
   display: flex;
   flex-direction: column;
 }
+
+/* ---------- Live guide (tour) ---------- */
+.tour-replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 10px;
+}
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+}
+.tour-shade {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+}
+.tour-spot {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 4px rgba(37, 125, 224, 0.9),
+    0 0 0 9999px rgba(15, 23, 42, 0.58);
+  pointer-events: none;
+  transition:
+    top 280ms ease,
+    left 280ms ease,
+    width 280ms ease,
+    height 280ms ease;
+}
+.tour-card {
+  position: fixed;
+  z-index: 81;
+  padding: 16px 18px 14px;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28);
+  border: 1px solid #dbe6f5;
+  display: grid;
+  gap: 8px;
+  max-height: calc(100vh - 20px);
+  overflow: auto;
+}
+.tour-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tour-count {
+  font-size: var(--text-small);
+  font-weight: 700;
+  color: var(--primary);
+}
+.tour-x {
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap);
+  block-size: var(--tap);
+  margin: -10px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tour-x:hover {
+  background: #f1f4f8;
+}
+.tour-title {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--primary-dark);
+}
+.tour-text {
+  margin: 0;
+  line-height: 1.6;
+}
+.tour-dots {
+  display: flex;
+  gap: 6px;
+}
+.tour-dots span {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: #dbe3ee;
+}
+.tour-dots span.done {
+  background: #93b6e8;
+}
+.tour-dots span.on {
+  inline-size: 22px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block-start: 4px;
+}
+.tour-actions .btn-primary,
+.tour-actions .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tour-skip {
+  margin-inline-start: auto;
+}
+.tour-dock-top,
+.tour-dock-bottom {
+  border-radius: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot {
+    transition: none;
+  }
+}
+@media print {
+  .tour,
+  .tour-replay {
+    display: none !important;
+  }
+}

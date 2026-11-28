@@ -87,7 +87,7 @@ export function LandFields({ engine }: { engine: DecisionEngine }) {
   return (
     <div className="fields">
       <div className="rights-row">
-        <div className="field">
+        <div className="field" data-tour="land-input">
           <label htmlFor={ids.area}>כמה מ״ר קרקע בבעלותכם בחלקה המקורית?</label>
           <input
             id={ids.area}

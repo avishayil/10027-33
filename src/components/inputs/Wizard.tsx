@@ -9,12 +9,17 @@ import { CapitalField, describeAnswers, GoalFields, LandFields, RepaymentFields,
 import { WelcomeScene } from '../charts/Illustrations';
 import { AssumptionBoard, CapitalUnlocks, GoalPreview, ProjectDates, RepaymentReach, WizardStepper } from './WizardVisuals';
 import { SummaryTiles } from './SummaryTiles';
+import { Tour } from '../tour/Tour';
+import { TOURS } from '../tour/steps';
+import { loadTourSeen, saveTourSeen } from '../../hooks/storage';
 
 export const WIZARD_STEPS = ['welcome', 'land', 'capital', 'repayment', 'goal', 'tax', 'terms', 'summary'] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 
 interface Props {
   engine: DecisionEngine;
+  /** Incremented by the header's "guide" button: replay the wizard tour. */
+  tourRequest?: number;
   startAt?: WizardStep;
   /** True when re-opened from the main screen (answers already given). */
   editing: boolean;
@@ -22,7 +27,7 @@ interface Props {
   onFinish: (remember: boolean) => void;
 }
 
-export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, onFinish }: Props) {
+export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, onFinish, tourRequest = 0 }: Props) {
   const [step, setStep] = useState<WizardStep>(startAt);
   const [acknowledged, setAcknowledged] = useState(editing);
   // The tax answers are required ("don't know" counts as an answer): chosen once, or already given when editing.
@@ -31,6 +36,29 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
   const [remember, setRemember] = useState(initialRemember);
   const [showErrors, setShowErrors] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // The live guide: once, the first time the land question appears (and again on request from the header).
+  const [touring, setTouring] = useState(false);
+  useEffect(() => {
+    if (step !== 'land' || loadTourSeen().wizard) return;
+    const t = window.setTimeout(() => setTouring(true), 600);
+    return () => window.clearTimeout(t);
+  }, [step]);
+  const seenRequest = useRef(tourRequest);
+  const stepRef = useRef(step);
+  useEffect(() => {
+    stepRef.current = step;
+  }, [step]);
+  useEffect(() => {
+    if (tourRequest === seenRequest.current) return;
+    seenRequest.current = tourRequest;
+    const onWelcome = stepRef.current === 'welcome';
+    const t1 = window.setTimeout(() => onWelcome && setStep('land'), 0);
+    const t2 = window.setTimeout(() => setTouring(true), onWelcome ? 700 : 300);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [tourRequest]);
   const index = WIZARD_STEPS.indexOf(step);
   const { errors, inputs: i, landArea } = engine;
 
@@ -112,6 +140,15 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
 
   return (
     <main className="wizard">
+      {touring && (
+        <Tour
+          steps={TOURS.wizard}
+          onClose={() => {
+            setTouring(false);
+            saveTourSeen('wizard');
+          }}
+        />
+      )}
       {step !== 'welcome' && <WizardStepper step={step} editing={editing} isDone={(x) => valid[x]} onGo={go} />}
 
       <form className="card wizard-card" onSubmit={next} noValidate>
@@ -218,7 +255,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
         )}
 
         <div className="wizard-actions">
-          <button type="submit" className="btn-primary btn-large">
+          <button type="submit" className="btn-primary btn-large" data-tour="next">
             {step === 'welcome' ? 'בואו נתחיל' : step === 'summary' ? 'הצגת המסלול המתאים לי' : 'המשך'}
           </button>
           {index > 0 && (

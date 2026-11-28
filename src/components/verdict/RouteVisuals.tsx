@@ -307,7 +307,7 @@ function RouteDetails({
           <span>{note}</span>
         </p>
       )}
-      <div className={hero ? 'route-grid route-grid-hero' : 'route-grid'}>
+      <div className={hero ? 'route-grid route-grid-hero' : 'route-grid'} data-tour="outcome">
         <div className="route-outcome">
           <p className="route-sub">מה יהיה לכם בסוף</p>
           <OutcomePicture r={r} big={hero} />
@@ -332,7 +332,7 @@ function RouteDetails({
       {funding && funding.gap > 0 && <FundingNeedCard need={funding} monthly={monthly} />}
       <StepFlow label="איך זה עובד" steps={flow.map((s) => ({ id: s.id, icon: FLOW_ICONS[s.kind], label: s.label, value: s.value }))} />
       <p className="route-explain">{explanation}</p>
-      <figure className="viz" aria-label="ציר הזמן של הכסף">
+      <figure className="viz" aria-label="ציר הזמן של הכסף" data-tour="timeline">
         <figcaption className="viz-head">
           <span className="viz-title">ציר הזמן של הכסף</span>
           <span className="viz-sub">מה משלמים, מקבלים ולווים — בכל שלב (מחירי היום)</span>
@@ -471,7 +471,7 @@ export function GiveGetCard({ r, R, areaSqm }: { r: StrategyResult; R: number; a
   const net = g.getTotal - g.giveTotal;
   const priceDep = !!r.priceDependency;
   return (
-    <figure className="viz give-get" aria-label="מה אתם נותנים ומה אתם מקבלים">
+    <figure className="viz give-get" aria-label="מה אתם נותנים ומה אתם מקבלים" data-tour="give-get">
       <figcaption className="viz-head">
         <span className="viz-title">מה אתם נותנים — ומה אתם מקבלים</span>
         <span className="viz-sub">במחירי היום{priceDep ? ' · תלוי במחיר שעוד לא ידוע — תרחיש' : ''}</span>

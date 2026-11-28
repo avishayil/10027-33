@@ -342,7 +342,7 @@ export function TopPriorities({
           {at === 0 && sale && sale.threshold.required !== null && sale.threshold.required > 0 && <SaleTarget result={result} sale={sale} basisKnown={basisKnown} />}
           <nav className="tour-nav" aria-label="מעבר בין האפשרויות">
             {at + 1 < items.length ? (
-              <button type="button" className="btn-primary btn-large" onClick={() => go(at + 1)}>
+              <button type="button" className="btn-primary btn-large" onClick={() => go(at + 1)} data-tour="tour-next">
                 הבא: {stepLabel(at + 1)} — {FAMILY_SHORT[items[at + 1].family]}
                 <CaretLeft size={20} weight="bold" aria-hidden="true" />
               </button>
