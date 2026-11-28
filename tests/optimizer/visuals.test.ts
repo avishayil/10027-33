@@ -175,3 +175,29 @@ describe('gross deal: the developer pays no tax at all', () => {
     }
   });
 });
+
+describe('no-approval exposure as a risk', () => {
+  it('only a material amount counts, and the text says the land stays yours and what could be lost', async () => {
+    const { MATERIAL_EXPOSURE } = await import('../../src/optimizer/explain');
+    for (const over of [{ availableCapital: 350_000, maxMonthlyRepayment: 6000 }, { landAreaSqm: 334, availableCapital: 1_000_000, maxMonthlyRepayment: 10_000 }]) {
+      const d = analyzeProfile(profile(over), TERMS, C);
+      for (const r of d.results) {
+        const f = riskFactors(r).find((x) => x.id === 'approval')!;
+        expect(f.on).toBe(r.noApproval.unprotected > MATERIAL_EXPOSURE);
+        if (f.on) expect(f.text).toContain('הקרקע נשארת שלכם');
+      }
+    }
+  });
+});
+
+describe('assumption board follows the household', () => {
+  it('the entitlement tile uses the chosen lot and the household area', async () => {
+    const { keyAssumptions } = await import('../../src/content/keyAssumptions');
+    const t150 = keyAssumptions({ areaSqm: 334, lotId: '150' }).find((x) => x.id === 'entitlement')!;
+    expect(t150.label).toContain('מגרש 150');
+    expect(t150.label).not.toContain('149');
+    expect(t150.figure).toBe(calculateRights(334, C, '150').apartmentEquivalents.toLocaleString('he-IL', { maximumFractionDigits: 2, minimumFractionDigits: 2 }));
+    const none = keyAssumptions().find((x) => x.id === 'entitlement')!;
+    expect(none.label).toContain('ברירת מחדל');
+  });
+});

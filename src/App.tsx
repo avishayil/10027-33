@@ -225,7 +225,7 @@ export default function App() {
                 )}
                 <LandReferences result={result} />
                 <ProjectionSection result={result} />
-                <Assumptions />
+                <Assumptions areaSqm={profile?.landAreaSqm ?? null} lotId={profile?.lotId ?? null} />
                 <div className="no-print print-actions">
                   <button type="button" className="btn-primary" onClick={() => window.print()} disabled={engine.updating} title={engine.updating ? 'מחשב את הנתונים החדשים…' : undefined}>
                     הדפסת סיכום לפגישה

@@ -19,7 +19,7 @@ export function findMaterialUnknowns(
     // Without it nothing that needs money can be assessed — always ask.
     qs.push({
       id: 'capital',
-      question: 'כמה כסף פנוי תוכלו להשקיע?',
+      question: 'כמה הון עצמי תוכלו להשקיע?',
       why: 'בלי הסכום הזה אי אפשר לדעת אילו מסלולים דורשים כסף שאין לכם (מסים והיטל משולמים במזומן).',
     });
     return qs;

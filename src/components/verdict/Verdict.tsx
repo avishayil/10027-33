@@ -20,12 +20,12 @@ import { formatCompactCurrency, formatCurrency, formatNumber } from '../../utils
 const pctHalf = (x: number) => `${formatNumber(Math.round(x * 200) / 2, 1)}%`;
 import { formatRate, KNOB_LABELS, maxRateText, thresholdBound } from '../comparisons/thresholds';
 import { InfoTip } from '../InfoTip';
-import { Bank, House, Wallet } from '../charts/icons';
+import { House } from '../charts/icons';
 import { IconStat } from '../charts/Pictogram';
 import { RiskMeter } from '../charts/RiskMeter';
 import { MilestoneTimeline } from '../charts/Timeline';
 import { routeMilestones } from '../../optimizer/milestones';
-import { OutcomePicture } from './RouteVisuals';
+import { MoneyFromYou, OutcomePicture } from './RouteVisuals';
 
 const AFF_CLASS = { fits: 'estimated_feasible', fits_with_financing: 'conditional', does_not_fit: 'infeasible', unknown: 'unknown' } as const;
 const RES_CLASS = { robust: 'estimated_feasible', fragile: 'fragile' } as const;
@@ -204,7 +204,6 @@ export function Verdict({ result, goal, combinationPct, developerMarkup, config 
   const PRIORITY: ConditionCode[] = ['NET_TAX_TERMS', 'LEVY_TERMS', 'TAX_LOAN', 'SALE_DATE_DEFERRAL', 'SERVICES_CAPACITY', 'MIXED_STRUCTURE', 'COMPLETION_PRICE', 'COMPLETION_CLASSIFICATION', 'CONSTRUCTION_FINANCING', 'LENDER_CONFIRMATION'];
   const checkFirst = PRIORITY.filter((c) => rec.requiredConditions.includes(c)).slice(0, 3);
   const why = explainWhy(rec, goal, result.ranked);
-  const debt = rec.mortgageRequired > 1;
   const d = rec.delivery;
   const combRights = rec.plan.rightsInCombination;
   const builds = rec.plan.apartmentsBuilt > 0;
@@ -245,8 +244,7 @@ export function Verdict({ result, goal, combinationPct, developerMarkup, config 
         <div className="route-side">
           <div className="icon-stats">
             <IconStat icon={House} tone="owner" label="דירות שלמות" value={formatNumber(rec.metrics.wholeApartments, 0)} sub={rec.plan.apartmentRooms.length > 0 ? ROOMS_LABEL(rec.plan.apartmentRooms) : undefined} />
-            <IconStat icon={Wallet} tone={rec.personalCapitalRequired > 1 ? 'warn' : 'good'} label="כסף מכיסכם (בשיא)" value={rec.personalCapitalRequired > 1 ? formatCompactCurrency(rec.personalCapitalRequired) : '₪0'} />
-            <IconStat icon={Bank} tone={debt ? 'developer' : 'good'} label="משכנתא בשיא" value={debt ? formatCompactCurrency(rec.mortgageRequired) : 'ללא'} sub={debt ? `${formatCurrency(rec.monthlyRepayment)} לחודש` : undefined} />
+            <MoneyFromYou r={rec} />
           </div>
           <RiskMeter r={rec} />
         </div>
@@ -590,7 +588,7 @@ function ConditionalDirection({ result }: { result: DecisionResult }) {
       </h2>
       {c.kind === 'funding' ? (
         <p className="verdict-desc">
-          בתנאי ההצעה שהזנתם אין לכם מספיק כסף פנוי לשלם את המסים במועד (הם משולמים לפני שיש דירה, ומשכנתא עליה לא מממנת אותם), והמחשבון
+          בתנאי ההצעה שהזנתם אין לכם מספיק הון עצמי לשלם את המסים במועד (הם משולמים לפני שיש דירה, ומשכנתא עליה לא מממנת אותם), והמחשבון
           לא מניח שתקבלו מימון. אם תממנו את הפער בהלוואה — הלוואת מסים מהיזם או מהבנק המלווה, הלוואה מהבנק שלכם, או בשעבוד נכס אחר אם יש —
           המסלול הזה מתאים ליכולת שלכם. בחישוב הנחנו: {c.method === 'other_property' ? 'הלוואה בשעבוד הנכס האחר' : 'הלוואת מסים מהיזם או מהבנק המלווה'}.
           {loan && c.method === 'developer_loan' && (
@@ -605,7 +603,7 @@ function ConditionalDirection({ result }: { result: DecisionResult }) {
         </p>
       ) : (
         <p className="verdict-desc">
-          בתנאי ההצעה שהזנתם אין לכם מספיק כסף פנוי לשלם את המסים במועד. אם היזם ייקח אותם על עצמו בחוזה — המסלול הזה
+          בתנאי ההצעה שהזנתם אין לכם מספיק הון עצמי לשלם את המסים במועד. אם היזם ייקח אותם על עצמו בחוזה — המסלול הזה
           מתאים ליכולת שלכם. אבל יזם שמשלם מסים מגלם אותם בתמורה: חישבנו לפי אחוז קומבינציה של כ-{pctHalf(c.combinationPct)}{' '}
           בלבד (אחוז שקול לפי המודל הכלכלי). זה הדבר הראשון לבדוק מול היזם. חלופה: דחיית תשלום המס לפי סעיף 91א — בכפוף
           לאישור, עם ריבית והצמדה.

@@ -33,17 +33,16 @@ describe('route milestones', () => {
       }
     }
   });
-  it('base timing merges approval and the permit; the adverse timing keeps them apart', () => {
+  it('approval and the permit are separate milestones (base: 6 and 36 months); merged when they coincide', () => {
     const d = analyzeProfile(profile({ availableCapital: 350_000, maxMonthlyRepayment: 6000 }), TERMS, C);
-    const r = d.results.find((x) => x.id === 'S02')!;
-    const ids = routeMilestones(r, C).map((m) => m.id);
-    expect(ids).toContain('approval_permit');
-    expect(ids).not.toContain('permit');
-    const slow: ProjectConfig = { ...C, timeline: { ...C.timeline, approvalMonths: 36, permitAfterApprovalMonths: 12 } };
-    const d2 = analyzeProfile(profile({ availableCapital: 350_000, maxMonthlyRepayment: 6000 }), TERMS, slow);
-    const ids2 = routeMilestones(d2.results.find((x) => x.id === 'S02')!, slow).map((m) => m.id);
-    expect(ids2).toContain('approval');
-    expect(ids2).toContain('permit');
+    const ids = routeMilestones(d.results.find((x) => x.id === 'S02')!, C).map((m) => m.id);
+    expect(ids).toContain('approval');
+    expect(ids).toContain('permit');
+    const same: ProjectConfig = { ...C, timeline: { ...C.timeline, approvalMonths: 24, permitAfterApprovalMonths: 0 } };
+    const d2 = analyzeProfile(profile({ availableCapital: 350_000, maxMonthlyRepayment: 6000 }), TERMS, same);
+    const ids2 = routeMilestones(d2.results.find((x) => x.id === 'S02')!, same).map((m) => m.id);
+    expect(ids2).toContain('approval_permit');
+    expect(ids2).not.toContain('permit');
   });
   it('signing and delivery are always present; the delivery milestone is at the completion month', () => {
     const d = analyzeProfile(profile({ availableCapital: 350_000, maxMonthlyRepayment: 6000 }), TERMS, C);

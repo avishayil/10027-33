@@ -17,9 +17,15 @@ export const C_SIM: PC = {
   rights: { ...PROJECT_CONFIG.rights, entitlementBasis: 'simulation' },
   // Reconciled on the mixed headline arrangement (the product default until rc.4; since rc.5 the base is gross).
   commercial: { ...PROJECT_CONFIG.commercial, taxArrangement: 'mixed' },
+  // And on the earlier timeline (approval and permit at 24 months, delivery at 60; since rc.7: 6 / 36 / 60).
+  timeline: { ...PROJECT_CONFIG.timeline, approvalMonths: 24, permitAfterApprovalMonths: 0, constructionMonths: 36 },
 };
 /** The product configuration with the mixed arrangement (for tests written against the pre-rc.5 headline). */
-export const C_MIXED: PC = { ...PROJECT_CONFIG, commercial: { ...PROJECT_CONFIG.commercial, taxArrangement: 'mixed' } };
+export const C_MIXED: PC = {
+  ...PROJECT_CONFIG,
+  commercial: { ...PROJECT_CONFIG.commercial, taxArrangement: 'mixed' },
+  timeline: { ...PROJECT_CONFIG.timeline, approvalMonths: 24, permitAfterApprovalMonths: 0, constructionMonths: 36 },
+};
 const C = C_SIM;
 import type { ProjectConfig, TaxArrangement } from '../../src/domain/types';
 

@@ -104,6 +104,8 @@ export interface Timeline {
   approvalMonths: number;
   permitAfterApprovalMonths: number;
   constructionMonths: number;
+  /** Development works (months from signing) — an informational milestone, no owner payment in the model. */
+  developmentMonths?: number;
   /** Delay of a pool sale / developer buy-back after delivery (0 in base; a stress in the adverse scenario). */
   settlementDelayMonths: number;
 }

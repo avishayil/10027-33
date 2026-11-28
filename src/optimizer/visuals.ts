@@ -223,7 +223,7 @@ export function fundingNeed(r: StrategyResult, result: { conditionalRecommendati
     {
       id: 'tax_loan',
       label: 'הלוואת מסים מהיזם או מהבנק המלווה',
-      detail: 'מקובל בעסקאות קומבינציה; נפרעת במסירה מכסף פנוי או ממשכנתא על הדירה שתקבלו',
+      detail: 'מקובל בעסקאות קומבינציה; נפרעת במסירה מההון העצמי או ממשכנתא על הדירה שתקבלו',
       assumed: method === 'developer_loan',
       annualRate: alt('developer_loan')?.annualRate ?? null,
     },

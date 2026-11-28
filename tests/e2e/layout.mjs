@@ -61,7 +61,10 @@ const audit = async (page, where) => {
     for (const el of document.querySelectorAll('body *')) {
       if (el.children.length || el.closest('svg') || skip(el) || !el.textContent.trim() || !shown(el)) continue;
       const s = getComputedStyle(el);
-      if (s.overflowX === 'visible' && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0 && s.display !== 'inline') out.push(`clipped: <${el.tagName.toLowerCase()} .${el.className}> "${el.textContent.trim().slice(0, 30)}"`);
+      if (s.overflowX === 'visible' && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0 && s.display !== 'inline') {
+        const where = el.closest('[aria-label], section[aria-labelledby], .card')?.getAttribute('aria-label') ?? el.closest('section[aria-labelledby]')?.getAttribute('aria-labelledby') ?? el.parentElement?.className;
+        out.push(`clipped: <${el.tagName.toLowerCase()} .${el.className}> "${el.textContent.trim().slice(0, 30)}" in ${where}`);
+      }
       const fs = parseFloat(s.fontSize);
       if (fs < 13.5 && !el.closest('.build-version')) out.push(`small text ${fs}px: <${el.tagName.toLowerCase()} .${el.className}>`);
     }

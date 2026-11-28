@@ -35,7 +35,7 @@ export function conditionText(c: RouteCondition, need?: FundingNeed | null): str
     const gap = need && need.gap > 0 ? `כ-${formatCompactCurrency(need.gap)} ` : '';
     const ways = need?.options.filter((o) => o.id !== 'deferral').map((o) => o.label) ?? [];
     const how = ways.length ? ` — למשל ${ways.join(', ')}` : '';
-    return `בתנאי שתממנו בהלוואה ${gap}מהמסים שמשולמים לפני המסירה (הכסף הפנוי לא מכסה את כולם)${how}. הלוואה, לא תשלום: הקרן והריבית עליכם.`;
+    return `בתנאי שתממנו בהלוואה ${gap}מהמסים שמשולמים לפני המסירה (ההון העצמי לא מכסה את כולם)${how}. הלוואה, לא תשלום: הקרן והריבית עליכם.`;
   }
   const base = CONDITION_FOR[c.arrangement];
   if (!base) return null;
@@ -107,7 +107,7 @@ function TaxGap({ taxes, capital, loan, arrangement }: { taxes: number; capital:
           <strong>{formatCompactCurrency(taxes)}</strong>
         </li>
         <li>
-          <span className="gap-name">הכסף הפנוי שלכם</span>
+          <span className="gap-name">ההון העצמי שלכם</span>
           <span className="gap-track" aria-hidden="true">
             <span className="gap-fill gap-own" style={{ width: `${(have / max) * 100}%` }} />
             {gap > 0 && <span className="gap-fill gap-loan" style={{ insetInlineStart: `${(have / max) * 100}%`, width: `${(gap / max) * 100}%` }} />}

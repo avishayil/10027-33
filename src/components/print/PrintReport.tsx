@@ -84,7 +84,7 @@ export function PrintReport({ analysis, offer }: { analysis: AnalysisSnapshot; o
             </tbody>
           </table>
           <p>
-            בחתימה {formatCompactCurrency(r.cashAtSigning)} · כסף מכיסכם {formatCompactCurrency(r.personalCapitalRequired)} · הלוואות {formatCompactCurrency(r.mortgageRequired)} · מצב
+            בחתימה {formatCompactCurrency(r.cashAtSigning)} · כסף מכיסכם בסך הכול {formatCompactCurrency(r.personalCapitalRequired + r.mortgageRequired)} (הון עצמי {formatCompactCurrency(r.personalCapitalRequired)} + הלוואות {formatCompactCurrency(r.mortgageRequired)}) · מצב
             נטו במסירה {formatCompactCurrency(r.delivery.netPosition)} (מחירי היום)
           </p>
           {r.requiredConditions.length > 0 && (

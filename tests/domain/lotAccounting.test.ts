@@ -19,6 +19,7 @@ import {
 import { calculateRights } from '../../src/domain/rights';
 import type { ProjectConfig } from '../../src/domain/types';
 import { analyzeProfile } from '../../src/optimizer/analyze';
+import { datedFlows } from '../../src/optimizer/milestones';
 import { MODERATE, profile, TERMS } from '../fixtures/profiles';
 
 const info = calculateRights(167, C);
@@ -72,8 +73,10 @@ describe('the selected markup and developer-paid interest reach the developer', 
     expect(b.simulation.taxLoanInterest).toBe(0);
     // The developer pays the interest as it accrues (simple interest on the principal); the owner avoids the
     // capitalised (compounded) interest it would otherwise have owed at delivery.
-    const months = 36;
-    expect(b.simulation.taxLoanSubsidy).toBeCloseTo(b.simulation.taxLoanDrawn * (C.financing.taxLoan.annualRate * 1.18 / 12) * months, 0);
+    // Simple interest on each draw from its month to delivery (draws at approval and at the permit).
+    const draws = datedFlows(b.simulation).facilityFlows.filter((f) => f.facility === 'tax_loan' && f.kind === 'draw');
+    const expected = draws.reduce((s, f) => s + f.amount * (C.financing.taxLoan.annualRate * 1.18 / 12) * (b.plan.completionMonth - f.month), 0);
+    expect(b.simulation.taxLoanSubsidy).toBeCloseTo(expected, 0);
     expect(b.simulation.taxLoanSubsidy).toBeLessThan(a.simulation.taxLoanInterest);
     expect(b.developerMargin!).toBeLessThan(a.developerMargin!);
   });

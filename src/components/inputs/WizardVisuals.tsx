@@ -9,7 +9,7 @@ import { PROJECT_CONFIG } from '../../data/config';
 import { getLot, PARCEL } from '../../data/parcel33';
 import { applyScenario } from '../../data/scenarios';
 import { ARRANGEMENT_PAYERS } from '../../domain/arrangements';
-import { approvalMonth, completionMonth } from '../../domain/construction';
+import { approvalMonth, completionMonth, permitMonth } from '../../domain/construction';
 import { mortgageCapacity } from '../../domain/mortgage';
 import { calculateRights } from '../../domain/rights';
 import type { TaxArrangement } from '../../domain/types';
@@ -29,7 +29,7 @@ import { Hammer, Percent, Receipt } from '@phosphor-icons/react';
 
 const STEP_META: { step: WizardStep; label: string; icon: Icon }[] = [
   { step: 'land', label: 'הקרקע', icon: MapTrifold },
-  { step: 'capital', label: 'כסף פנוי', icon: PiggyBank },
+  { step: 'capital', label: 'הון עצמי', icon: PiggyBank },
   { step: 'repayment', label: 'החזר חודשי', icon: Bank },
   { step: 'goal', label: 'מה חשוב', icon: Target },
   { step: 'tax', label: 'מסים', icon: Receipt },
@@ -136,8 +136,8 @@ export function CapitalUnlocks({ engine }: { engine: DecisionEngine }) {
   return (
     <div className={engine.updating ? 'live-preview is-stale' : 'live-preview'} aria-busy={engine.updating || undefined}>
       <ThresholdLadder
-        title="מה הכסף הפנוי שלכם פותח"
-        sub="כמה כסף מכיסכם כל סוג עסקה צריך · לפני שאלת ההחזר — משכנתא עוד לא נלקחה בחשבון"
+        title="מה ההון העצמי שלכם פותח"
+        sub="כמה הון עצמי כל סוג עסקה צריך · לפני שאלת ההחזר — משכנתא עוד לא נלקחה בחשבון"
         rungs={rungs}
         pointer={{ value: capital, label: `לכם: ${formatCompactCurrency(capital)}` }}
         format={(x) => formatCompactCurrency(x)}
@@ -238,9 +238,9 @@ const ASSUMPTION_ICON: Record<AssumptionId, Icon> = {
 };
 
 /** The assumptions as a board of tiles: icon, figure, short label, evidence (icon + word). One toggle for the full text. */
-export function AssumptionBoard() {
+export function AssumptionBoard({ areaSqm = null, lotId = null }: { areaSqm?: number | null; lotId?: string | null } = {}) {
   const [full, setFull] = useState(false);
-  const items = keyAssumptions();
+  const items = keyAssumptions({ areaSqm, lotId });
   return (
     <section className="assump-board" aria-labelledby="assump-title">
       <div className="assump-head">
@@ -292,8 +292,8 @@ export function ProjectDates() {
   const adverse = applyScenario(PROJECT_CONFIG, 'adverse');
   return (
     <ProjectTimelineStrip
-      base={{ approval: approvalMonth(PROJECT_CONFIG), delivery: completionMonth(PROJECT_CONFIG) }}
-      adverse={{ approval: approvalMonth(adverse), delivery: completionMonth(adverse) }}
+      base={{ approval: approvalMonth(PROJECT_CONFIG), development: PROJECT_CONFIG.timeline.developmentMonths, permit: permitMonth(PROJECT_CONFIG), delivery: completionMonth(PROJECT_CONFIG) }}
+      adverse={{ approval: approvalMonth(adverse), development: adverse.timeline.developmentMonths, permit: permitMonth(adverse), delivery: completionMonth(adverse) }}
     />
   );
 }

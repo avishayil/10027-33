@@ -27,17 +27,26 @@ export interface KeyAssumption {
   evidence: Evidence;
 }
 
-export function keyAssumptions(): KeyAssumption[] {
+/** The board's figures; the entitlement tile is for the household's own lot and area when known. */
+export function keyAssumptions(holding?: { areaSqm: number | null; lotId: string | null }): KeyAssumption[] {
   const m = PROJECT_CONFIG.market;
-  const r167 = calculateRights(167, PROJECT_CONFIG).apartmentEquivalents;
+  const lot = holding?.lotId || PROJECT_CONFIG.rights.defaultLotId;
+  const r167 = calculateRights(167, PROJECT_CONFIG, lot).apartmentEquivalents;
+  const area = holding?.areaSqm && holding.areaSqm > 0 ? holding.areaSqm : null;
+  const mine = area !== null ? calculateRights(area, PROJECT_CONFIG, lot).apartmentEquivalents : null;
+  const lotWord = holding?.lotId ? `מגרש ${lot}` : `מגרש ${lot} — ברירת מחדל`;
   return [
     {
       id: 'entitlement',
-      figure: formatNumber(r167, 2),
-      label: 'יחידות דיור לפני מימוש לכל 167 מ״ר (מגרש 149)',
+      figure: formatNumber(mine ?? r167, 2),
+      label:
+        mine !== null
+          ? `יחידות דיור לפני מימוש שלכם: ${formatNumber(area!, area! % 1 === 0 ? 0 : 1)} מ״ר ב${lotWord} (כל 167 מ״ר ≈ ${formatNumber(r167, 2)})`
+          : `יחידות דיור לפני מימוש לכל 167 מ״ר (${lotWord})`,
       full: (
         <>
-          הזכאות שלכם לפי <strong>חלקכם בטבלת ההקצאה</strong>: כל 167 מ״ר ≈ <strong>{formatNumber(r167, 2)} יחידות דיור לפני מימוש</strong> (שוות-ערך לדירת 100 מ״ר, במגרש 149) — זכויות, לא דירות בפועל
+          הזכאות שלכם לפי <strong>חלקכם בטבלת ההקצאה</strong> ב{lotWord}: כל 167 מ״ר ≈ <strong>{formatNumber(r167, 2)} יחידות דיור לפני מימוש</strong> (שוות-ערך
+          לדירת 100 מ״ר){mine !== null && <> — לכם {formatNumber(mine, 2)}</>}. זכויות, לא דירות בפועל
         </>
       ),
       evidence: 'official',

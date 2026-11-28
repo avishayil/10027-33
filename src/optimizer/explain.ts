@@ -93,7 +93,7 @@ export const STRATEGY_DESCRIPTIONS: Record<StrategyType, string> = {
   S06: 'קומבינציה רגילה, ובנוסף משלמים ליזם על החלק החסר כדי לקבל דירה שלמה.',
   S07: 'בונים כמה דירות, ובמסירה מוכרים אחת כדי להחזיר את רוב החוב.',
   S08: 'בונים, שומרים ומשכירים. שכר הדירה עוזר להחזיר את המשכנתא אחרי המסירה.',
-  S09: 'לא מתחייבים עכשיו. מחכים לאישור התכנית (כשנתיים) ומוכרים בשוק — בסיכון שהאישור יתעכב.',
+  S09: 'לא מתחייבים עכשיו. מחכים לאישור התכנית (כחצי שנה, לפי ההערכה) ומוכרים בשוק — בסיכון שהאישור יתעכב.',
   S10: 'קונים את החלק החסר מבעלים אחרים כדי להגיע לדירה שלמה נוספת, ובונים.',
   S15: 'מוכרים את הזכויות לבעלים אחרים במגרש (שרוצים להשלים לדירה). המחיר בין בעלים לא ידוע — מוצג המחיר שתצטרכו.',
   S15C: 'נותנים ליזם בקומבינציה בדיוק את הזכויות לדירות השלמות, ומוכרים את העודף לבעלים אחרים במגרש — בלי חלק דירה.',
@@ -127,7 +127,7 @@ export const CONDITION_TEXT: Record<ConditionCode, string> = {
   SECURED_LOAN_OTHER_PROPERTY:
     'הלוואה בשעבוד הדירה הקיימת שלכם (״משכנתא לכל מטרה״) למימון מס השבח וההיטל — בכפוף לאישור הבנק ולשווי הדירה. מימון בנייה רגיל לא מממן מסים.',
   TAX_LOAN:
-    'הלוואת מסים מהיזם או מהבנק המלווה (מקובל בעסקאות קומבינציה) — לבדוק בחוזה את הריבית, הבטוחות ומועד הפירעון. הלוואה אינה תשלום: הקרן והריבית עליכם. במסירה היתרה נפרעת קודם מכסף פנוי, ורק השאר — אם בנק יאשר — במשכנתא על הדירה.',
+    'הלוואת מסים מהיזם או מהבנק המלווה (מקובל בעסקאות קומבינציה) — לבדוק בחוזה את הריבית, הבטוחות ומועד הפירעון. הלוואה אינה תשלום: הקרן והריבית עליכם. במסירה היתרה נפרעת קודם מההון העצמי, ורק השאר — אם בנק יאשר — במשכנתא על הדירה.',
   TAX_LOAN_REFINANCE:
     'שבנק יתחייב מראש למשכנתא על הדירה במסירה — כדי לפרוע את יתרת הלוואת המסים. בלי התחייבות כזו ההלוואה עלולה לעמוד לפירעון בלי מקור.',
   REPAID_FROM_POOL_SALE:
@@ -140,8 +140,8 @@ export const REASON_TEXT: Record<ReasonCode, string> = {
   REPAYMENT_EXCEEDED: 'ההחזר החודשי הנדרש גבוה ממה שציינתם שתוכלו לשלם.',
   LTV_EXCEEDED: 'המימון הנדרש גבוה ממגבלות בנק ישראל לשווי הנכס (75% לדירה יחידה, 70% לחליפית, 50% לנוספת או להלוואה לכל מטרה).',
   TAX_LOAN_EXTENSION_NEEDED:
-    'הלוואת המסים עומדת לפירעון במסירה, ואין מספיק כסף פנוי או מימון מחדש על הדירה (עד 50% משוויה) לפרוע את כולה. צריך מראש הסכמה להארכת ההלוואה (למשל עד מכירת יחידת הסל) או ערבות של היזם.',
-  CAPITAL_UNKNOWN: 'צריך לדעת כמה כסף פנוי יש לכם.',
+    'הלוואת המסים עומדת לפירעון במסירה, ואין מספיק הון עצמי או מימון מחדש על הדירה (עד 50% משוויה) לפרוע את כולה. צריך מראש הסכמה להארכת ההלוואה (למשל עד מכירת יחידת הסל) או ערבות של היזם.',
+  CAPITAL_UNKNOWN: 'צריך לדעת כמה הון עצמי יש לכם.',
   IMMEDIATE_PRICE_UNKNOWN: 'אין שומה עדכנית לשווי הקרקע היום.',
   FRACTIONAL_UNIT: 'מתקבל חלק מדירה (בעלות משותפת), לא דירה שלמה.',
   ADVERSE_FAILS: 'בתרחיש השמרני המסלול חורג מהיכולת הכלכלית.',
@@ -154,7 +154,7 @@ export const REASON_TEXT: Record<ReasonCode, string> = {
     'מחוץ למדיניות המשוערת — ניתן לבדוק במשא ומתן: הקומבינציה (לפי שיעור הייחוס של הפרויקט) כבר נותנת לכם דירה שלמה, ולכן צפוי שיוצע לכם קומבינציה מלאה ולא שירותי בנייה.',
   DEVELOPER_POLICY_PER_OWNER_CAP:
     'מחוץ למדיניות המשוערת — ניתן לבדוק במשא ומתן: צפוי שהיזם יגביל שירותי בנייה לדירה אחת לבעל זכויות (המקומות במגרש מוגבלים).',
-  UNFUNDED_OBLIGATION: 'יש תשלומים שבנק לא מממן (מסים, היטל, עלויות) ואין מספיק כסף פנוי לכסות אותם במועד.',
+  UNFUNDED_OBLIGATION: 'יש תשלומים שבנק לא מממן (מסים, היטל, עלויות) ואין מספיק הון עצמי לכסות אותם במועד.',
   FRACTION_UNRESOLVED: 'חלק הדירה שנשאר לא מוסדר — אין ממנו הכנסה.',
 };
 
@@ -241,6 +241,29 @@ export function debtLabel(r: StrategyResult): string {
 }
 
 export type RiskFactorId = 'mortgage' | 'approval' | 'scenario' | 'developer';
+
+/** Below this, money at stake if the plan is never approved is not a risk factor (a few thousand shekels is noise). */
+export const MATERIAL_EXPOSURE = 20_000;
+
+/** What could be lost if the plan is never approved, by kind (each above ₪1,000). */
+export function noApprovalParts(n: StrategyResult['noApproval']): { label: string; amount: number }[] {
+  return [
+    { label: 'מקדמות ליזם (חוזרות רק בערבות או בסעיף החזר)', amount: n.refundableAdvances },
+    { label: 'מסים ששולמו (החזר רק בבקשה)', amount: n.taxesPaid },
+    { label: 'הוצאות שלא חוזרות (ריבית, מס רכישה, עלויות)', amount: n.realExpenses },
+  ].filter((x) => x.amount > 1000);
+}
+
+/** The largest part, in a few words, for the risk line. */
+function noApprovalMain(n: StrategyResult['noApproval']): string | null {
+  const short: Record<string, string> = {
+    'מקדמות ליזם (חוזרות רק בערבות או בסעיף החזר)': 'תשלומים ליזם',
+    'מסים ששולמו (החזר רק בבקשה)': 'מסים ששילמתם',
+    'הוצאות שלא חוזרות (ריבית, מס רכישה, עלויות)': 'ריבית ועלויות',
+  };
+  const top = noApprovalParts(n).sort((a, b) => b.amount - a.amount)[0];
+  return top ? short[top.label] : null;
+}
 export interface RiskFactor {
   id: RiskFactorId;
   on: boolean;
@@ -264,10 +287,12 @@ export function riskFactors(r: StrategyResult): RiskFactor[] {
     },
     {
       id: 'approval',
-      on: r.noApproval.unprotected > 1000,
+      on: r.noApproval.unprotected > MATERIAL_EXPOSURE,
       points: 1,
-      text: `אם התכנית לא תאושר — חשיפה של עד כ-${formatCompactCurrency(r.noApproval.unprotected)} (תלוי בערבויות בחוזה)`,
-      offText: 'אין חשיפה משמעותית אם התכנית לא תאושר',
+      text: `אם התכנית לא תאושר: הקרקע נשארת שלכם, אבל עד כ-${formatCompactCurrency(r.noApproval.unprotected)} שתשלמו עד אז עלולים לא לחזור${
+        noApprovalMain(r.noApproval) ? ` (בעיקר ${noApprovalMain(r.noApproval)})` : ''
+      } — אלא אם החוזה מבטיח החזר`,
+      offText: 'אם התכנית לא תאושר — הקרקע נשארת שלכם וכמעט לא תפסידו כסף',
     },
     {
       id: 'scenario',
@@ -310,7 +335,7 @@ export function plainExplanation(r: StrategyResult, R: number, combinationPct: n
     case 'S01M':
       return `מוכרים היום את הקרקע לקונה פרטי. אין דירה ואין משכנתא — המחיר לא ידוע וצריך שומה עדכנית.`;
     case 'S09':
-      return `לא חותמים עכשיו. מחכים כשנתיים לאישור התכנית ומוכרים בשוק — בתקווה למחיר גבוה יותר, בסיכון של עיכוב.`;
+      return `לא חותמים עכשיו. מחכים לאישור התכנית (כחצי שנה, לפי ההערכה) ומוכרים בשוק — בתקווה למחיר גבוה יותר, בסיכון של עיכוב.`;
     case 'S04':
       return `היזם בונה ומוכר את כל הדירות, ואתם מקבלים אחוז מהכנסות המכירה בסוף. אין דירה — הסכום תלוי באחוז שיסוכם ובמחירי המכירה.`;
     case 'S02':

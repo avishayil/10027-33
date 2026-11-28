@@ -13,11 +13,12 @@ import { WITH_TAX_LOAN } from '../fixtures/configs';
 import { MODERATE, profile, TERMS } from '../fixtures/profiles';
 
 describe('milestone timeline', () => {
-  it('base timing is unchanged: approval 24, permit 24, delivery 60; payments at 0/24/30/39/48/60', () => {
-    expect(approvalMonthOf(C)).toBe(24);
-    expect(permitMonth(C)).toBe(24);
+  it('base timing (rc.7 estimate): approval in 6 months, development at 24, permit at 36, delivery at 60; payments at 0/36/40/46/52/60', () => {
+    expect(approvalMonthOf(C)).toBe(6);
+    expect(C.timeline.developmentMonths).toBe(24);
+    expect(permitMonth(C)).toBe(36);
     expect(completionMonth(C)).toBe(60);
-    expect(constructionSchedule(C, 0.175, 1).installments.map((i) => i.month)).toEqual([0, 24, 30, 39, 48, 60]);
+    expect(constructionSchedule(C, 0.175, 1).installments.map((i) => i.month)).toEqual([0, 36, 40, 46, 52, 60]);
   });
 
   it('the permit never precedes approval, in any scenario', () => {
@@ -28,12 +29,12 @@ describe('milestone timeline', () => {
     }
   });
 
-  it('favourable delivers at 48 months, adverse at 96 with the permit a year after a 3-year approval', () => {
-    expect(completionMonth(applyScenario(C, 'favorable'))).toBe(48);
+  it('favourable delivers at 54 months; adverse approves a year late (18), permits a year late (48), delivers at 84', () => {
+    expect(completionMonth(applyScenario(C, 'favorable'))).toBe(54);
     const adv = applyScenario(C, 'adverse');
-    expect(approvalMonthOf(adv)).toBe(36);
+    expect(approvalMonthOf(adv)).toBe(18);
     expect(permitMonth(adv)).toBe(48);
-    expect(completionMonth(adv)).toBe(96);
+    expect(completionMonth(adv)).toBe(84);
   });
 });
 

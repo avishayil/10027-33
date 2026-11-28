@@ -48,10 +48,10 @@ export function MoneySources({ r }: { r: StrategyResult }) {
   const loans = r.mortgageRequired + r.simulation.taxLoanDrawn;
   if (own + loans < 1000) return null;
   return (
-    <Figure title="מאיפה הכסף" label="מימון המסלול: כסף שלכם מול הלוואות">
+    <Figure title="מאיפה הכסף: הון עצמי והלוואות" label="מימון המסלול: הון עצמי מול הלוואות">
       <SegmentedBar
         parts={[
-          { key: 'own', label: 'כסף שלכם', value: own, color: C.owner, text: money(own) },
+          { key: 'own', label: 'הון עצמי', value: own, color: C.owner, text: money(own) },
           { key: 'loan', label: 'הלוואות', value: loans, color: C.developer, text: money(loans) },
         ]}
       />

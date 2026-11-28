@@ -18,7 +18,7 @@ export function AnswersBar({ engine, saved, onEdit, onForget }: Props) {
   const a = describeAnswers(engine);
   const items: { step: WizardStep; label: string; value: string; icon: Icon }[] = [
     { step: 'land', label: 'הזכויות שלי', value: a.land, icon: MapTrifold },
-    { step: 'capital', label: 'כסף פנוי', value: a.capital, icon: PiggyBank },
+    { step: 'capital', label: 'הון עצמי', value: a.capital, icon: PiggyBank },
     { step: 'repayment', label: 'החזר חודשי', value: a.repayment, icon: Bank },
     { step: 'goal', label: 'מה חשוב לי', value: a.goal, icon: GOAL_ICONS[engine.inputs.goal] },
     { step: 'tax', label: 'מסים', value: a.tax, icon: Receipt },

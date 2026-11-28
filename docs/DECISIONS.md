@@ -676,4 +676,16 @@ Owner decisions this iteration: the entitlement is the official allocation share
      the advanced view and the offer check. The wizard's "actual offer or another property" box is removed with its
      inputs (developer levy cap, developer bears the tax-loan interest, borrowing limit on another property); saved
      values from older versions are not applied.
+173. **Project timeline** (owner estimate, Nov 2026): plan approval in 6 months, development works at 24 months, building
+     permit at 36, delivery at 60 (2 years of construction). Conservative: approval 18, permit 48, delivery 84;
+     favourable: delivery 54. Development is an informational milestone (no owner payment). Capital-gains tax at
+     approval and the levy / VAT at the permit are now 2½ years apart. Fixtures reconciled on the old timeline pin it.
+174. **"If the plan is not approved"** is a risk only above ₪20,000 at stake, and says what it is: the land stays yours;
+     what you paid by then may not come back (mostly taxes / payments to the developer / costs) unless the contract
+     guarantees a refund.
+175. **Money from you is one total**: own money (הון עצמי) plus the loan you repay later — "כסף מכיסכם בסך הכול", split
+     in a bar with the monthly repayment — instead of two separate figures that read as additive. "כסף פנוי" is
+     "הון עצמי" everywhere.
+176. **The assumption board follows the household**: the entitlement tile is for the chosen lot and area (it said
+     lot 149 regardless); the developer panel's residential area too.
 

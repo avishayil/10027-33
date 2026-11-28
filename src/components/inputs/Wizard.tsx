@@ -85,7 +85,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
   const titles: Record<WizardStep, string> = {
     welcome: 'ברוכים הבאים',
     land: 'כמה קרקע יש לכם?',
-    capital: 'כמה כסף פנוי יש לכם?',
+    capital: 'כמה הון עצמי יש לכם?',
     repayment: 'כמה תוכלו להחזיר בחודש?',
     goal: 'מה הכי חשוב לכם?',
     tax: 'המסים שלכם',
@@ -103,7 +103,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
 
   const rows: { step: WizardStep; label: string; value: string }[] = [
     { step: 'land', label: 'הזכויות שלי', value: answers.land },
-    { step: 'capital', label: 'כסף פנוי', value: answers.capital },
+    { step: 'capital', label: 'הון עצמי', value: answers.capital },
     { step: 'repayment', label: 'החזר חודשי', value: answers.repayment },
     { step: 'goal', label: 'מה חשוב לי', value: answers.goal },
     { step: 'tax', label: 'מסים', value: answers.tax },
@@ -136,7 +136,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
               <li>
                 <span className="how-n" aria-hidden="true">2</span>
                 <strong>היכולת שלכם</strong>
-                <span>כסף פנוי, החזר חודשי, מה חשוב לכם והמסים</span>
+                <span>הון עצמי, החזר חודשי, מה חשוב לכם והמסים</span>
               </li>
               <li>
                 <span className="how-n" aria-hidden="true">3</span>
@@ -184,7 +184,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
         )}
         {step === 'terms' && (
           <>
-            <AssumptionBoard />
+            <AssumptionBoard areaSqm={engine.landArea} lotId={engine.inputs.lotId || null} />
             <ProjectDates />
             <h3 className="wizard-subtitle">התנאים שאתם מניחים מול היזם</h3>
             <TermsFields engine={engine} />

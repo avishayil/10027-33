@@ -22,7 +22,7 @@ export function whenText(month: number, id: MilestoneId): string {
   if (id === 'signing' || month <= 0) return 'היום';
   if (id === 'after') return 'בשנים שאחרי';
   const years = Math.round((month / 12) * 2) / 2;
-  if (years < 1) return `בעוד כ-${month} חודשים`;
+  if (years < 1) return month === 6 ? 'בעוד כחצי שנה' : `בעוד כ-${month} חודשים`;
   return years === 1 ? 'בעוד כשנה' : years === 2 ? 'בעוד כשנתיים' : `בעוד כ-${formatNumber(years, Number.isInteger(years) ? 0 : 1)} שנים`;
 }
 
@@ -79,14 +79,34 @@ export function MilestoneTimeline({
   );
 }
 
-/** The project's dates: base and (dashed) conservative. */
-export function ProjectTimelineStrip({ base, adverse }: { base: { approval: number; delivery: number }; adverse?: { approval: number; delivery: number } }) {
+/** The project's dates: base and (dashed) conservative — approval, development works, building permit, delivery. */
+export function ProjectTimelineStrip({
+  base,
+  adverse,
+}: {
+  base: { approval: number; development?: number; permit: number; delivery: number };
+  adverse?: { approval: number; development?: number; permit: number; delivery: number };
+}) {
   const y = (m: number) => {
+    if (m === 6) return 'חצי שנה';
     const v = Math.round((m / 12) * 2) / 2;
-    return formatNumber(v, Number.isInteger(v) ? 0 : 1);
+    return `${formatNumber(v, Number.isInteger(v) ? 0 : 1)} שנים`;
   };
   const max = Math.max(base.delivery, adverse?.delivery ?? 0);
   const pos = (m: number) => `${(m / max) * 100}%`;
+  const row = (t: typeof base, name: string, cls: string) => (
+    <div className={`strip-row ${cls}`}>
+      <span className="strip-name">{name}</span>
+      <span className="strip-track">
+        <span className="strip-bar" style={{ insetInlineStart: 0, width: pos(t.delivery) }} />
+        <span className="strip-dot" style={{ insetInlineStart: pos(t.approval) }} />
+        {t.development !== undefined && <span className="strip-dot strip-dot-dev" style={{ insetInlineStart: pos(t.development) }} />}
+        <span className="strip-dot strip-dot-permit" style={{ insetInlineStart: pos(t.permit) }} />
+        <span className="strip-dot strip-dot-end" style={{ insetInlineStart: pos(t.delivery) }} />
+      </span>
+    </div>
+  );
+  const alt = (k: keyof typeof base) => (adverse && adverse[k] !== undefined ? ` (שמרני: ${y(adverse[k] as number)})` : '');
   return (
     <figure className="viz project-strip" aria-label="לוח הזמנים של הפרויקט">
       <figcaption className="viz-head">
@@ -94,32 +114,28 @@ export function ProjectTimelineStrip({ base, adverse }: { base: { approval: numb
         <span className="viz-sub">הערכה — לא התחייבות; בתרחיש השמרני הכול מתעכב</span>
       </figcaption>
       <div className="strip" aria-hidden="true">
-        <div className="strip-row">
-          <span className="strip-name">בסיס</span>
-          <span className="strip-track">
-            <span className="strip-bar" style={{ insetInlineStart: 0, width: pos(base.delivery) }} />
-            <span className="strip-dot" style={{ insetInlineStart: pos(base.approval) }} />
-            <span className="strip-dot strip-dot-end" style={{ insetInlineStart: pos(base.delivery) }} />
-          </span>
-        </div>
-        {adverse && (
-          <div className="strip-row strip-adverse">
-            <span className="strip-name">שמרני</span>
-            <span className="strip-track">
-              <span className="strip-bar" style={{ insetInlineStart: 0, width: pos(adverse.delivery) }} />
-              <span className="strip-dot" style={{ insetInlineStart: pos(adverse.approval) }} />
-              <span className="strip-dot strip-dot-end" style={{ insetInlineStart: pos(adverse.delivery) }} />
-            </span>
-          </div>
-        )}
+        {row(base, 'בסיס', '')}
+        {adverse && row(adverse, 'שמרני', 'strip-adverse')}
       </div>
       <ul className="strip-text">
         <li>היום: חתימה</li>
         <li>
-          אישור התכנית: בעוד כ-{y(base.approval)} שנים{adverse ? ` (שמרני: ${y(adverse.approval)})` : ''}
+          אישור התכנית: בעוד כ{y(base.approval)}
+          {alt('approval')}
+        </li>
+        {base.development !== undefined && (
+          <li>
+            עבודות פיתוח: בעוד כ-{y(base.development)}
+            {alt('development')}
+          </li>
+        )}
+        <li>
+          היתר בנייה: בעוד כ-{y(base.permit)}
+          {alt('permit')}
         </li>
         <li>
-          מסירת הדירות: בעוד כ-{y(base.delivery)} שנים{adverse ? ` (שמרני: ${y(adverse.delivery)})` : ''}
+          מסירת הדירות: בעוד כ-{y(base.delivery)}
+          {alt('delivery')}
         </li>
       </ul>
     </figure>

@@ -147,7 +147,7 @@ export function CapitalField({ engine }: { engine: DecisionEngine }) {
   return (
     <div className="fields">
       <div className="field">
-        <label htmlFor={ids.input}>כמה כסף פנוי תוכלו להשקיע?</label>
+        <label htmlFor={ids.input}>כמה הון עצמי תוכלו להשקיע?</label>
         <MoneyInput
           id={ids.input}
           value={i.capitalText}
@@ -171,7 +171,7 @@ export function CapitalField({ engine }: { engine: DecisionEngine }) {
         ))}
       </div>
       <p className="field-hint" id={ids.hint}>
-        לא כולל כסף שתרצו לשמור בצד למקרי חירום. משכנתא רגילה לא מממנת מסים והיטל השבחה — משלמים אותם מכסף פנוי, או בהלוואה נפרדת (על נכס אחר / מהיזם) אם תאושר.
+        לא כולל כסף שתרצו לשמור בצד למקרי חירום. משכנתא רגילה לא מממנת מסים והיטל השבחה — משלמים אותם מההון העצמי, או בהלוואה נפרדת (על נכס אחר / מהיזם) אם תאושר.
       </p>
     </div>
   );
@@ -543,8 +543,15 @@ export function describeAnswers(engine: DecisionEngine) {
     goal: GOAL_LABELS[i.goal],
     terms: `קומבינציה ${pct(i.combinationPct)} (${ARRANGEMENT_SHORT[i.taxArrangement]}) · רווח יזמי ${pct(i.developerMarkup)}`,
     tax: [
-      { yes: 'דירה יחידה', no: 'דירה נוספת', replacement: 'תחליף את הדירה הנוכחית', unknown: 'דירה יחידה: לא ידוע' }[i.soleHome],
-      i.basisText === '' ? 'מחיר רכישה: לא ידוע' : `נרכשה ב-${money(i.basisText)}${i.acquisitionYearText ? ` (${i.acquisitionYearText})` : ''}`,
+      {
+        yes: 'הדירה שתקבלו תהיה הדירה היחידה שלכם',
+        no: 'הדירה שתקבלו תהיה דירה נוספת (יש לכם כבר דירה)',
+        replacement: 'הדירה שתקבלו תחליף את הדירה הנוכחית',
+        unknown: 'דירה יחידה: עוד לא ידוע',
+      }[i.soleHome],
+      i.basisText === ''
+        ? 'מחיר רכישת הקרקע: לא ידוע'
+        : `הקרקע נרכשה${i.acquisitionYearText ? ` בשנת ${i.acquisitionYearText}` : ''} ב-${money(i.basisText)}`,
     ].join(' · '),
   };
 }

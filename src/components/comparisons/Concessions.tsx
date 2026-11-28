@@ -12,7 +12,7 @@ import { concessionRows, GainVsCost } from '../charts/outputs';
 
 const BINDING: Record<BindingKind, string> = {
   financing_gap: 'פער מימון — אין מספיק כסף או יכולת החזר לתשלומים שבמסלול',
-  missing_information: 'חסר מידע (למשל כמה כסף פנוי) — אי אפשר לקבוע שזה אפשרי',
+  missing_information: 'חסר מידע (למשל כמה הון עצמי) — אי אפשר לקבוע שזה אפשרי',
   market_evidence: 'תלוי במחיר או במלאי דירות שלא אושרו',
   developer_hurdle: 'היזם מתחת ליעד הרווח (הנחה, לא כלל) — שאלה חוזית, לא שאלת מימון',
   developer_policy: 'מדיניות היזם (שירותי בנייה) — דורש הסכמה',

@@ -48,7 +48,7 @@ export function validateInputs(profile: UserProfile, terms: CommercialTerms, con
     }
   }
   if (profile.lotId && !config.rights.lotIds.includes(profile.lotId)) errors.push(`מגרש לא מוכר: ${profile.lotId}`);
-  if (!finiteNonNegative(profile.availableCapital)) errors.push('הכסף הפנוי חייב להיות מספר לא שלילי.');
+  if (!finiteNonNegative(profile.availableCapital)) errors.push('ההון העצמי חייב להיות מספר לא שלילי.');
   if (!finiteNonNegative(profile.maxMonthlyRepayment)) errors.push('ההחזר החודשי חייב להיות מספר לא שלילי.');
   if (!finiteNonNegative(profile.acquisitionBasis)) errors.push('עלות הרכישה חייבת להיות מספר לא שלילי.');
   // Iteration 10 / E2: optional inputs, the goal, the offer terms and the configuration itself.
@@ -58,7 +58,7 @@ export function validateInputs(profile: UserProfile, terms: CommercialTerms, con
     errors.push(`מועד הצורך בכסף חייב להיות בין 0 ל-${config.analysis.horizonYears} שנים.`);
   if (!GOALS.includes(profile.goal)) errors.push(`מטרה לא מוכרת: ${String(profile.goal)}`);
   for (const [x, label] of [
-    [profile.availableCapital, 'הכסף הפנוי'],
+    [profile.availableCapital, 'ההון העצמי'],
     [profile.acquisitionBasis, 'עלות הרכישה'],
     [profile.otherPropertyBorrowingLimit, 'גבול ההלוואה על הנכס האחר'],
   ] as const)

@@ -95,7 +95,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
   I.add(head('נתון', 'ערך', 'הערה'));
   I.add([lab('שטח הקרקע בחלקה המקורית (מ״ר)'), inp(info.landAreaSqm, 'dec2')], 'area');
   I.add([lab('מגרש'), inp(info.lotId, 'text'), note(info.lotAssumed ? 'לא נבחר — מחושב לפי מגרש ברירת המחדל' : '')], 'lot');
-  I.add([lab('כסף פנוי (₪)'), inp(profile.availableCapital ?? null, 'money'), note(profile.availableCapital === null ? 'לא ידוע' : '')], 'capital');
+  I.add([lab('הון עצמי (₪)'), inp(profile.availableCapital ?? null, 'money'), note(profile.availableCapital === null ? 'לא ידוע' : '')], 'capital');
   I.add([lab('החזר חודשי אפשרי (₪)'), inp(profile.maxMonthlyRepayment ?? null, 'money'), note(profile.maxMonthlyRepayment === null ? 'לא ידוע' : profile.maxMonthlyRepayment === 0 ? 'בלי משכנתא' : '')], 'monthly');
   I.add([lab('מה חשוב לכם'), inp(GOAL_LABELS[profile.goal], 'text')]);
   I.add([lab('דירה יחידה?'), inp(SOLE[x.soleHome] ?? 'לא ידוע', 'text')]);

@@ -46,7 +46,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
   // Capital is required — an empty answer is blocked with a message.
   await next();
   if (!(await page.locator('.wizard .field-error').isVisible())) failures.push(`${viewport.width}px: empty capital was not blocked`);
-  await page.getByLabel('כמה כסף פנוי תוכלו להשקיע?').fill('350000');
+  await page.getByLabel('כמה הון עצמי תוכלו להשקיע?').fill('350000');
   await shot('w2-capital');
   await next();
   await page.getByLabel('כמה תוכלו להחזיר בחודש על משכנתא חדשה?').fill('6000');

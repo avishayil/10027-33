@@ -53,7 +53,7 @@ export function scenarioParams(config: ProjectConfig, id: ScenarioId): ScenarioP
       apartmentValuePerSqm: 28000,
       costOverrun: 0,
       interest: 0.04,
-      timeline: { approvalMonths: 18, permitAfterApprovalMonths: 0, constructionMonths: 30, settlementDelayMonths: 0 },
+      timeline: { approvalMonths: 6, permitAfterApprovalMonths: 24, constructionMonths: 24, developmentMonths: 18, settlementDelayMonths: 0 },
       developerPriceFactor: 1.1,
       monthlyRent: 6500,
       rentStartDelayMonths: 0,
@@ -70,9 +70,9 @@ export function scenarioParams(config: ProjectConfig, id: ScenarioId): ScenarioP
       apartmentValuePerSqm: 21000,
       costOverrun: 0.15,
       interest: config.financing.stressInterest,
-      // Approval a year late, the permit a year after it, longer construction, and the pool sale / buy-back a year
+      // Approval a year late, the permit a year late, a year longer construction, and the pool sale / buy-back a year
       // after delivery (a tax loan with no whole apartment to refinance on then has nothing to repay it from).
-      timeline: { approvalMonths: 36, permitAfterApprovalMonths: 12, constructionMonths: 48, settlementDelayMonths: 12 },
+      timeline: { approvalMonths: 18, permitAfterApprovalMonths: 30, constructionMonths: 36, developmentMonths: 36, settlementDelayMonths: 12 },
       developerPriceFactor: 0.75,
       monthlyRent: 4500,
       rentStartDelayMonths: 3,

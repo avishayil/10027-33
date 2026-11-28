@@ -81,25 +81,30 @@ export function RouteCompareTable({ items, goal, onOpen }: { items: PriorityRout
     {
       id: 'own',
       icon: Wallet,
-      title: 'כסף מכיסכם',
+      title: 'כסף מכיסכם בסך הכול',
+      hint: 'הון עצמי + הלוואה',
       lowerIsBetter: true,
-      cells: items.map((p) => ({ v: p.r.personalCapitalRequired, text: p.r.personalCapitalRequired > 1 ? formatCompactCurrency(p.r.personalCapitalRequired) : '₪0' })),
+      cells: items.map((p): Cell => {
+        const r = p.r;
+        const total = r.personalCapitalRequired + r.mortgageRequired;
+        return {
+          v: total,
+          text: total > 1 ? formatCompactCurrency(total) : '₪0',
+          sub: r.mortgageRequired > 1 ? `הון עצמי ${formatCompactCurrency(r.personalCapitalRequired)} · ${debtLabel(r)} ${formatCompactCurrency(r.mortgageRequired)}` : 'הכול הון עצמי',
+        };
+      }),
     },
-    ...(goal === 'minimize_risk'
-      ? []
-      : [
-          {
-            id: 'loan',
-            icon: Bank,
-            title: 'הלוואות',
-            lowerIsBetter: true,
-            cells: items.map((p): Cell => {
-              const r = p.r;
-              if (r.mortgageRequired <= 1) return { v: 0, text: 'ללא' };
-              return { v: r.mortgageRequired, text: `${debtLabel(r)} ${formatCompactCurrency(r.mortgageRequired)}`, sub: r.monthlyRepayment > 1 ? `${formatCurrency(r.monthlyRepayment)} לחודש` : 'נפרעת במסירה' };
-            }),
-          },
-        ]),
+    {
+      id: 'monthly',
+      icon: Bank,
+      title: 'החזר חודשי',
+      lowerIsBetter: true,
+      cells: items.map((p): Cell => {
+        const r = p.r;
+        if (r.mortgageRequired <= 1) return { v: 0, text: 'אין' };
+        return r.monthlyRepayment > 1 ? { v: r.monthlyRepayment, text: formatCurrency(r.monthlyRepayment) } : { v: 0, text: 'אין', sub: `${debtLabel(r)} נפרעת במסירה` };
+      }),
+    },
     {
       id: 'net',
       icon: Coins,

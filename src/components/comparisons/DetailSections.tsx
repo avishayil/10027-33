@@ -9,6 +9,8 @@ import { CashDebtLine, ExposureBars, DEST_COLORS, DeveloperBridge, EntitlementBa
 import {
   CONDITION_TEXT,
   NEGOTIATION_LABELS,
+  noApprovalParts as noApprovalLossParts,
+  MATERIAL_EXPOSURE,
   REASON_TEXT,
   explainWhy,
   formatRights,
@@ -444,7 +446,7 @@ export function Financing({ result, r }: { result: DecisionResult; r: StrategyRe
         </table>
       </div>
       <p className="field-hint">
-        משכנתא רגילה לא מממנת מסים, היטל ועלויות עסקה — הם משולמים מכסף פנוי, או בהלוואה נפרדת ומותנית (על נכס אחר / הלוואת מסים מהיזם). לפני המסירה הבטוחה היא הקרקע שנשארת
+        משכנתא רגילה לא מממנת מסים, היטל ועלויות עסקה — הם משולמים מההון העצמי, או בהלוואה נפרדת ומותנית (על נכס אחר / הלוואת מסים מהיזם). לפני המסירה הבטוחה היא הקרקע שנשארת
         בבעלותכם והסכומים ששולמו לבנייה; זכויות שנמכרו אינן בטוחה. שכר דירה מגיע רק אחרי המסירה ורק מדירות שלמות.
         מימון בפועל, במיוחד לבנייה על קרקע בבעלות משותפת, דורש אישור בנק.
       </p>
@@ -498,7 +500,7 @@ export function ScenarioComparison({ result }: { result: DecisionResult }) {
                     {!s.feasible && <span className="muted"> · לא עומד</span>}
                   </td>
                 ))}
-                <td className={r.noApproval.unprotected > 1000 ? 'cell-fail' : ''}>
+                <td className={r.noApproval.unprotected > MATERIAL_EXPOSURE ? 'cell-fail' : ''}>
                   {r.noApproval.unprotected > 1000 ? (
                     <>
                       מוגן {formatCurrency(r.noApproval.protected)} · חלקית {formatCurrency(r.noApproval.partial)} · בלי הגנה {formatCurrency(r.noApproval.unprotected)}
@@ -634,7 +636,7 @@ export function NegotiationPanel({ result }: { result: DecisionResult }) {
         </div>
       ))}
       {unknownInputs && (
-        <p className="field-hint">יכולת ההחזר לא הוזנה — הספים חושבו בהנחה שלא תיקחו משכנתא (וכסף פנוי שלא הוזן נחשב 0).</p>
+        <p className="field-hint">יכולת ההחזר לא הוזנה — הספים חושבו בהנחה שלא תיקחו משכנתא (והון עצמי שלא הוזן נחשב 0).</p>
       )}
       <p className="field-hint">
         שלושה מחירים שונים לזכויות עודפות: <strong>כדי שתוכלו לממן</strong> — המחיר שבו המסלול נכנס ליכולת שלכם;{' '}
@@ -925,7 +927,7 @@ function DeveloperThresholdsView({ result, combinationPct }: { result: DecisionR
         {t.budget.headroom.toZeroPerSqm >= 0
           ? `ועד כ-${formatCurrency(t.budget.headroom.toZeroPerSqm)} למ״ר לפני הפסד.`
           : 'והפרויקט כבר בהפסד.'}{' '}
-        לא בדקנו ששטח המגורים בתכנית (11,209 מ״ר במגרש 149) מוגדר כמו השטח שבו נמדדים מחירי הדירות, ולא שמבני הציבור (325 מ״ר) נפרדים
+        לא בדקנו ששטח המגורים בתכנית ({formatNumber(getLot(PROJECT_CONFIG.rights.tableVersion, result.rights.lotId).residentialArea, 0)} מ״ר במגרש {result.rights.lotId}) מוגדר כמו השטח שבו נמדדים מחירי הדירות, ולא שמבני הציבור (325 מ״ר) נפרדים
         מהשטח העילי — לכן שתי השורות בטבלה. מבני הציבור מחושבים כולל מע״מ (לא ברור שהיזם יכול לקזז אותו).
       </p>
       <div className="table-scroll">
@@ -1126,7 +1128,7 @@ export function ProjectionSection({ result }: { result: DecisionResult }) {
     ['פחות: החזרי משכנתא ששולמו (בערך עתידי)', -p.mortgagePaymentsFV],
     ['פחות: התחייבויות נדחות', -p.deferredLiabilities],
     ['פחות: תשלומים שאין להם מימון', -p.unfunded],
-    ['פחות: הכסף הפנוי שהיה צובר ממילא', -p.startingCapitalGrown],
+    ['פחות: ההון העצמי שהיה צובר ממילא', -p.startingCapitalGrown],
   ];
   return (
     <Section title="תחזית כלכלית ארוכת טווח" sub={`המחשה בלבד — ${p.years} שנים, ${formatNumber(p.apartmentGrowth * 100, 0)}% עליית ערך, ${formatNumber(p.alternativeReturn * 100, 0)}% תשואה, בשקלים של שנת היעד`}>
@@ -1161,9 +1163,7 @@ export function ProjectionSection({ result }: { result: DecisionResult }) {
 function noApprovalParts(n: StrategyResult['noApproval']): string[] {
   const part = (x: number, label: string) => (x > 1000 ? `${label} ${formatCurrency(x)}` : null);
   return [
-    part(n.refundableAdvances, 'מקדמות ליזם (חוזרות רק בערבות או בסעיף החזר)'),
-    part(n.taxesPaid, 'מסים ששולמו (החזר רק בבקשה)'),
-    part(n.realExpenses, 'הוצאות שלא חוזרות (ריבית, מס רכישה, עלויות)'),
+    ...noApprovalLossParts(n).map((p) => `${p.label} ${formatCurrency(p.amount)}`),
     part(n.assetsKept, 'זכויות שנקנו — נשארות שלכם, שווי מכירה לא ידוע'),
     part(n.reserves, 'רזרבה שהפרשתם — נשארת אצלכם'),
   ].filter((x): x is string => x !== null);

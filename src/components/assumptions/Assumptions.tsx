@@ -26,7 +26,7 @@ function formatRange(dp: DataPoint<number | string>): string | null {
   return `${formatValue({ ...dp, value: dp.range.low })} – ${formatValue({ ...dp, value: dp.range.high })}`;
 }
 
-export function Assumptions() {
+export function Assumptions({ areaSqm = null, lotId = null }: { areaSqm?: number | null; lotId?: string | null } = {}) {
   return (
     <details className="card detail-section assumptions" name="advanced-detail">
       <summary>
@@ -38,7 +38,7 @@ export function Assumptions() {
           <span className="summary-sub">כל מספר עם מקור, תאריך ורמת ודאות · גרסת נתונים {CONFIG_VERSION}</span>
         </span>
       </summary>
-      <AssumptionBoard />
+      <AssumptionBoard areaSqm={areaSqm} lotId={lotId} />
       {ASSUMPTION_GROUPS.map((g) => (
         <div key={g.id} className="assumption-group">
           <h3>{g.title}</h3>

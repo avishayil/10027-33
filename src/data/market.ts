@@ -196,7 +196,7 @@ export const FINANCING = {
   },
   alternativeNetAnnualReturn: {
     value: 0,
-    label: 'תשואה על כסף פנוי — בהשוואה הראשית',
+    label: 'תשואה על הון עצמי שלא הושקע — בהשוואה הראשית',
     sourceType: 'planning_assumption',
     retrievedAt: RETRIEVED_AT,
     verification: 'assumed',

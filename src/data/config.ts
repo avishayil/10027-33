@@ -45,6 +45,7 @@ export const PROJECT_CONFIG: ProjectConfig = {
     approvalMonths: COMMERCIAL.approvalMonths.value,
     permitAfterApprovalMonths: COMMERCIAL.permitAfterApprovalMonths.value,
     constructionMonths: COMMERCIAL.constructionMonths.value,
+    developmentMonths: COMMERCIAL.developmentMonths.value,
     settlementDelayMonths: 0,
   },
   commercial: {

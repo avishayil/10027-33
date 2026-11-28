@@ -226,7 +226,7 @@ export function GroupPlanner({ terms, config, lotId }: { terms: CommercialTerms;
             <tr>
               <th>בעלים</th>
               <th>מ״ר</th>
-              <th>כסף פנוי</th>
+              <th>הון עצמי</th>
               <th>החזר חודשי</th>
               <th>מה חשוב</th>
               <th />
@@ -240,7 +240,7 @@ export function GroupPlanner({ terms, config, lotId }: { terms: CommercialTerms;
                   <DraftInput aria-label={`${m.label} — מ״ר`} value={m.landAreaSqm} format={(x) => (x === null ? '' : String(x))} parse={num} onValue={(x) => update(i, { landAreaSqm: x ?? 0 })} />
                 </td>
                 <td>
-                  <input aria-label={`${m.label} — כסף פנוי`} inputMode="numeric" value={m.availableCapital ?? ''} onChange={(e) => update(i, { availableCapital: num(e.target.value) })} />
+                  <input aria-label={`${m.label} — הון עצמי`} inputMode="numeric" value={m.availableCapital ?? ''} onChange={(e) => update(i, { availableCapital: num(e.target.value) })} />
                 </td>
                 <td>
                   <input aria-label={`${m.label} — החזר חודשי`} inputMode="numeric" value={m.maxMonthlyRepayment ?? ''} onChange={(e) => update(i, { maxMonthlyRepayment: num(e.target.value) })} />

@@ -11,7 +11,7 @@ import { FAMILY_LABELS, PAYMENT_METHOD, type PriorityRoute, type RouteOption } f
 import { routeMilestones } from '../../optimizer/milestones';
 import { dealFlow, outcomeOf, pocketItems, type FundingNeed } from '../../optimizer/visuals';
 import { formatCompactCurrency, formatCurrency, formatNumber } from '../../utils/format';
-import { MoneySources, RightsFlow } from '../charts/outputs';
+import { RightsFlow } from '../charts/outputs';
 import { Bank, Coins, FAMILY_ICONS, FLOW_ICONS, House, POCKET_ICONS, Wallet } from '../charts/icons';
 import { IconFacts, IconStat, StepFlow, UnitPictogram } from '../charts/Pictogram';
 import { RiskMeter } from '../charts/RiskMeter';
@@ -71,20 +71,54 @@ export function OutcomePicture({ r, big = false }: { r: StrategyResult; big?: bo
   );
 }
 
-/** The three numbers a household checks first: own money, borrowing, apartments. */
-function KeyStats({ r }: { r: StrategyResult }) {
-  const debt = r.mortgageRequired > 1;
+/**
+ * Everything you put in, as one total: your own money (הון עצמי) plus the loan you repay later — the loan is your
+ * money too, paid over time — split in a bar, with how the loan is repaid.
+ */
+export function MoneyFromYou({ r }: { r: StrategyResult }) {
+  const own = Math.max(0, r.personalCapitalRequired);
+  const loan = Math.max(0, r.mortgageRequired);
+  const total = own + loan;
+  const repay = loan > 1 ? (r.monthlyRepayment > 1 ? `${formatCurrency(r.monthlyRepayment)} לחודש` : 'נפרעת במסירה') : null;
   return (
-    <div className="icon-stats">
+    <div className="money-from-you">
+      <span className="icon-stat-icon" aria-hidden="true">
+        <Wallet size={24} weight="duotone" />
+      </span>
+      <div className="mfy-text">
+        <span className="icon-stat-label">כסף מכיסכם בסך הכול</span>
+        <strong className="icon-stat-value">{total > 1 ? formatCompactCurrency(total) : '₪0'}</strong>
+        {total > 1 && (
+          <>
+            <span className="mfy-bar" aria-hidden="true">
+              <span className="mfy-own" style={{ width: `${(own / total) * 100}%` }} />
+              <span className="mfy-loan" style={{ width: `${(loan / total) * 100}%` }} />
+            </span>
+            <span className="mfy-parts">
+              <span>
+                <span className="sw mfy-own" aria-hidden="true" />
+                הון עצמי {formatCompactCurrency(own)}
+              </span>
+              {loan > 1 && (
+                <span>
+                  <span className="sw mfy-loan" aria-hidden="true" />
+                  {debtLabel(r)} {formatCompactCurrency(loan)} — {repay}
+                </span>
+              )}
+            </span>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The numbers a household checks first: whole apartments, and all the money it puts in. */
+function KeyStats({ r }: { r: StrategyResult }) {
+  return (
+    <div className="icon-stats key-stats">
       <IconStat icon={House} tone="owner" label="דירות שלמות" value={formatNumber(r.metrics.wholeApartments, 0)} />
-      <IconStat icon={Wallet} tone={r.personalCapitalRequired > 1 ? 'warn' : 'good'} label="כסף מכיסכם" value={r.personalCapitalRequired > 1 ? formatCompactCurrency(r.personalCapitalRequired) : '₪0'} />
-      <IconStat
-        icon={Bank}
-        tone={debt ? 'developer' : 'good'}
-        label={debtLabel(r)}
-        value={debt ? formatCompactCurrency(r.mortgageRequired) : 'ללא'}
-        sub={debt ? (r.monthlyRepayment > 1 ? `${formatCurrency(r.monthlyRepayment)} לחודש` : 'נפרעת במסירה') : undefined}
-      />
+      <MoneyFromYou r={r} />
     </div>
   );
 }
@@ -118,7 +152,7 @@ function Variants({ main, variants, statusOf }: { main: RouteOption; variants: R
               </div>
               {status && <p className="variant-note">{status}</p>}
               <div className="variant-stats">
-                <IconStat icon={Bank} tone={r.mortgageRequired > 1 ? 'developer' : 'good'} label="משכנתא" value={r.mortgageRequired > 1 ? formatCompactCurrency(r.mortgageRequired) : 'ללא'} sub={r.mortgageRequired > 1 ? `${formatCurrency(r.monthlyRepayment)} לחודש` : undefined} />
+                <IconStat icon={Wallet} tone="neutral" label="כסף מכיסכם בסך הכול" value={formatCompactCurrency(r.personalCapitalRequired + r.mortgageRequired)} sub={r.mortgageRequired > 1 ? `מזה ${debtLabel(r)} ${formatCompactCurrency(r.mortgageRequired)} (${formatCurrency(r.monthlyRepayment)} לחודש)` : 'הכול הון עצמי'} />
                 {v.kind !== 'price' && !r.priceDependency && Math.abs(diff) >= 5000 && (
                   <IconStat icon={Coins} tone={diff > 0 ? 'good' : 'bad'} label="לעומת המסלול הראשי" value={`${diff > 0 ? '▲' : '▼'} ${formatCompactCurrency(Math.abs(diff))}`} sub={diff > 0 ? 'יותר בסוף' : 'פחות בסוף'} />
                 )}
@@ -293,7 +327,6 @@ function RouteDetails({
       </figure>
       <Pocket r={r} />
       <RightsFlow r={r} entitlement={R} title="לאן הולכות הזכויות" />
-      <MoneySources r={r} />
       <Variants main={p} variants={p.variants} statusOf={statusOf} />
     </>
   );
@@ -348,7 +381,7 @@ export function FundingNeedCard({ need, monthly }: { need: FundingNeed; monthly:
           <strong>{formatCompactCurrency(need.total)}</strong>
         </li>
         <li>
-          <span className="gap-name">הכסף הפנוי שלכם</span>
+          <span className="gap-name">ההון העצמי שלכם</span>
           <span className="gap-track" aria-hidden="true">
             <span className="gap-fill gap-own" style={{ width: pct(Math.min(need.own, need.total)) }} />
             {need.gap > 0 && <span className="gap-fill gap-loan" style={{ insetInlineStart: pct(need.own), width: pct(need.gap) }} />}

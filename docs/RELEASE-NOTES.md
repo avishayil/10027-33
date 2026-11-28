@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.0.0-rc.8 (2026-11-28) — timeline, clearer money and risk
+
+**For owners**
+- **Updated timeline**: plan approval in about half a year, development works in about 2 years, a building permit in
+  about 3 years, delivery in about 5 years.
+- **Money from you, as one total**: your own money (הון עצמי) and the mortgage together, with the monthly repayment —
+  the mortgage is money you bring too, over time. "כסף פנוי" is now "הון עצמי".
+- **"If the plan is not approved"** now says what it means — the land stays yours; what you paid by then may not come
+  back — and appears only when the amount matters.
+- The tax answers read clearly in the summary ("הקרקע נרכשה בשנת 2023 ב-500,000 ₪"), and the rights per 167 m² follow
+  the lot you chose.
+
 ## 1.0.0-rc.7 (2026-11-28) — why a loan is needed
 
 **For owners**

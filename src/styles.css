@@ -5257,3 +5257,82 @@ td .risk-meter {
   color: var(--muted);
   font-size: var(--text-small);
 }
+.strip-dot-dev {
+  border-color: var(--third);
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-start: -6px;
+}
+.strip-dot-permit {
+  border-color: #6a4ce2;
+}
+/* All the money you put in: own money + loan, as one total */
+.money-from-you {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f6f8fb;
+  border: 1px solid #e6eaf1;
+  grid-column: span 2;
+  min-width: 0;
+}
+.money-from-you .icon-stat-icon {
+  color: var(--owner);
+  background: var(--owner-soft);
+}
+.mfy-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.mfy-bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e8ecf2;
+  margin-block: 4px 2px;
+}
+.mfy-bar > span {
+  display: block;
+  height: 100%;
+}
+.mfy-own {
+  background: var(--owner);
+}
+.mfy-loan {
+  background: repeating-linear-gradient(-45deg, #f47230 0 6px, #f9b48e 6px 12px);
+}
+.mfy-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: var(--text-small);
+}
+.mfy-parts .sw {
+  inline-size: 12px;
+  block-size: 12px;
+}
+.key-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 479.98px) {
+  .key-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .money-from-you {
+    grid-column: auto;
+  }
+}
+.variant-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+.money-from-you,
+.key-stats .money-from-you {
+  grid-column: 1 / -1;
+}

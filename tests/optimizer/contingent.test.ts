@@ -1,3 +1,4 @@
+import { approvalMonth } from '../../src/domain/construction';
 /**
  * Iteration 10 / I5 (review of c689d0b, §C and acceptance C1–C4): contracts with an option — no implicit fallback, the
  * switch happens at the exercise date with a common prefix, facilities per contract, all-state minimax regret and a
@@ -73,7 +74,7 @@ describe('C1/C3: contracts, facilities and states', () => {
     const opts = c.rows.filter((x) => x.kind === 'option');
     for (const o of opts) {
       expect(o.option!.fallbackRouteId).toBe('S02');
-      expect(o.option!.exerciseMonth).toBe(24);
+      expect(o.option!.exerciseMonth).toBe(approvalMonth(C));
       expect(o.option!.condition).toBe('financing_confirmed');
       expect(o.option!.fee).toBeNull(); // unknown — not invented
       // Not financed / not approved: the fallback's own outcome.
