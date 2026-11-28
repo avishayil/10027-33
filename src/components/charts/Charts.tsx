@@ -1,14 +1,43 @@
 /**
- * The chart kit (V1 visual outputs). Hand-built, dependency-free, CSP-safe (no inline scripts, no network). Rules from
- * the data-viz method: thin marks with 4px rounded data-ends, 2px surface gaps, hairline recessive axes, one axis per
- * chart, a legend for ≥ 2 series, selective direct labels, text never in the series colour, tooltips on hover AND
- * keyboard focus (they enhance — every value is also in the table beside the chart), right-to-left by default (bars
- * grow from the start side), time running left to right. Colours: the validated reference categorical order (owner =
- * blue, developer = orange, third = aqua…), status green/red only for better/worse with an arrow and a word.
+ * The chart kit, on Recharts (SVG; prints cleanly; keyboard accessibility layer on). One theme for every chart:
+ * Rubik, 20px rounded bars with the value at the tip, hairline grid, reference lines for targets, a white tooltip card
+ * (value first, label second), a short entrance animation (off under prefers-reduced-motion).
+ *
+ * Right-to-left: bars grow from the right (the reading start), category labels sit on the right as wrapped HTML
+ * (so Hebrew and mixed "1.25 מיליון ₪" text keep their direction), value labels are SVG text with an explicit RTL
+ * direction. Time runs left to right. Colours: the validated categorical order (owner blue, developer orange, aqua…),
+ * green/red only for better/worse with an arrow and a word. Every chart sits beside the table with the same numbers.
  */
-import { useRef, useState, type ReactNode } from 'react';
+import { useId, useMemo, type ReactNode } from 'react';
+import {
+  Area,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ComposedChart,
+  LabelList,
+  Line,
+  Rectangle,
+  ReferenceLine,
+  Scatter,
+  ScatterChart,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 
 export const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+export const C = {
+  owner: SERIES[0],
+  developer: SERIES[1],
+  third: SERIES[2],
+  muted: '#c3cad5',
+  total: '#0f4a96',
+  good: '#0aac23',
+  bad: '#dc3c3d',
+};
+
 /** WCAG relative luminance of a #rrggbb colour. */
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
@@ -17,23 +46,15 @@ function luminance(hex: string): number {
 const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 /** Text colour inside a filled mark: white or near-black, whichever contrasts more with the fill. */
 export const ON_SERIES = (c: string) => (contrast(luminance(c), 1) >= contrast(luminance(c), luminance('#0b0b0b')) ? '#ffffff' : '#0b0b0b');
-export const C = {
-  owner: SERIES[0],
-  developer: SERIES[1],
-  third: SERIES[2],
-  muted: '#c2c2c2',
-  total: '#0f4a96',
-  good: '#0aac23',
-  bad: '#dc3c3d',
-};
 
-interface Tip {
-  x: number;
-  y: number;
-  text: string;
-}
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const anim = () => ({ isAnimationActive: !reducedMotion(), animationDuration: 650, animationEasing: 'ease-out' as const });
+const AXIS_TICK = { fontSize: 12, fill: '#4b5563', fontFamily: 'inherit' };
+const GRID = '#e8ecf2';
+const LABEL_W = 132;
+const textWidth = (s: string) => 7.2 * s.length + 10;
 
-/** A figure with a title, an optional legend and a shared tooltip for every `[data-tip]` mark inside it. */
+/** A figure: title, plain-language subtitle, legend chips, the chart, an optional note. */
 export function Figure({
   title,
   sub,
@@ -50,15 +71,6 @@ export function Figure({
   label?: string;
   note?: ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [tip, setTip] = useState<Tip | null>(null);
-  const show = (el: Element | null) => {
-    const t = el?.closest('[data-tip]');
-    if (!t || !ref.current) return setTip(null);
-    const box = ref.current.getBoundingClientRect();
-    const r = t.getBoundingClientRect();
-    setTip({ x: r.left + r.width / 2 - box.left, y: r.top - box.top, text: t.getAttribute('data-tip') ?? '' });
-  };
   return (
     <figure className="viz" aria-label={label ?? title}>
       {(title || sub) && (
@@ -77,27 +89,103 @@ export function Figure({
           ))}
         </ul>
       )}
-      <div
-        className="viz-body"
-        ref={ref}
-        onPointerOver={(e) => show(e.target as Element)}
-        onPointerLeave={() => setTip(null)}
-        onFocus={(e) => show(e.target as Element)}
-        onBlur={() => setTip(null)}
-      >
-        {children}
-        {tip && (
-          <div className="viz-tip" role="status" style={{ left: tip.x, top: tip.y }}>
-            {tip.text}
-          </div>
-        )}
-      </div>
+      <div className="viz-body">{children}</div>
       {note && <p className="viz-note">{note}</p>}
     </figure>
   );
 }
 
-const pct = (x: number) => `${Math.max(0, Math.min(100, x * 100))}%`;
+/** The tooltip card: the value leads, the label follows. */
+function TipCard({ lines }: { lines: { label: string; value: string; color?: string }[] }) {
+  return (
+    <div className="viz-tooltip" dir="rtl">
+      {lines.map((l, i) => (
+        <div key={i} className="viz-tooltip-row">
+          {l.color && <span className="viz-tooltip-key" style={{ background: l.color }} aria-hidden="true" />}
+          <strong>{l.value}</strong>
+          <span>{l.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface TickProps {
+  x?: number;
+  y?: number;
+  payload?: { value: string };
+}
+/** A right-side category label: wrapped RTL HTML (name, and a smaller second line when given). */
+function CategoryTick({ x = 0, y = 0, payload, names, subs, width = LABEL_W, height = 44 }: TickProps & { names: Record<string, string>; subs?: Record<string, string | undefined>; width?: number; height?: number }) {
+  const id = payload?.value ?? '';
+  return (
+    <foreignObject x={x + 4} y={y - height / 2} width={width - 8} height={height}>
+      <div className="viz-cat" dir="rtl">
+        <span>{names[id] ?? id}</span>
+        {subs?.[id] && <span className="viz-cat-sub">{subs[id]}</span>}
+      </div>
+    </foreignObject>
+  );
+}
+
+interface LabelProps {
+  x?: number | string;
+  y?: number | string;
+  width?: number | string;
+  height?: number | string;
+  index?: number;
+}
+const num = (v: number | string | undefined) => (typeof v === 'number' ? v : Number(v ?? 0));
+/** The value at a bar's data end: left of leftward bars, right of rightward ones (RTL text, explicit anchor). */
+function EndLabel({ texts, negative, bold, ...p }: LabelProps & { texts: string[]; negative: boolean[]; bold?: boolean[] }) {
+  const i = p.index ?? 0;
+  const x = num(p.x);
+  const w = num(p.width);
+  const left = Math.min(x, x + w);
+  const right = Math.max(x, x + w);
+  const neg = negative[i];
+  return (
+    <text
+      x={neg ? right + 6 : left - 6}
+      y={num(p.y) + num(p.height) / 2}
+      dy="0.35em"
+      direction="rtl"
+      textAnchor={neg ? 'end' : 'start'}
+      className={`viz-val ${bold?.[i] ? 'viz-val-strong' : ''}`}
+    >
+      {texts[i]}
+    </text>
+  );
+}
+
+const valueMargin = (texts: string[]) => Math.min(150, Math.max(56, ...texts.map(textWidth)));
+/** Two label lines when any name is long (a phone's width holds ~36 Hebrew characters). */
+const labelLines = (labels: string[]): 1 | 2 => (labels.some((l) => l.length > 34) ? 2 : 1);
+
+/**
+ * The row's name above its bar, across the plot (bars start at the right): wrapped RTL HTML from the chart's left edge
+ * to the baseline, so long Hebrew names stay readable on a phone.
+ */
+function RowLabel({
+  names,
+  subs,
+  strong,
+  lines = 1,
+  parentViewBox,
+  ...p
+}: LabelProps & { names: string[]; subs?: (string | undefined)[]; strong?: boolean[]; lines?: 1 | 2; parentViewBox?: { x: number; width: number } }) {
+  const i = p.index ?? 0;
+  const right = parentViewBox ? parentViewBox.x + parentViewBox.width : 300;
+  const h = lines === 2 ? 38 : 22;
+  return (
+    <foreignObject x={0} y={num(p.y) - h - 1} width={Math.max(40, right)} height={h}>
+      <div className={`viz-row-label ${lines === 2 ? 'viz-row-label-2' : ''} ${strong?.[i] ? 'viz-row-label-strong' : ''}`} dir="rtl">
+        <span>{names[i]}</span>
+        {subs?.[i] && <span className="viz-cat-sub"> · {subs[i]}</span>}
+      </div>
+    </foreignObject>
+  );
+}
 
 export interface BarRow {
   id: string;
@@ -111,37 +199,47 @@ export interface BarRow {
   color?: string;
 }
 
-/** Ranked horizontal bars from one baseline (start side). Negative values grow the other way from a centre line. */
+/** Ranked horizontal bars from one baseline (the right). Negative values grow the other way from a zero line. */
 export function BarList({ rows, max }: { rows: BarRow[]; max?: number }) {
   const anyEmphasis = rows.some((r) => r.emphasis);
   const signed = rows.some((r) => r.value < 0);
   const m = max ?? Math.max(1e-9, ...rows.map((r) => Math.abs(r.value)));
+  const texts = rows.map((r) => r.text);
+  const negative = rows.map((r) => r.value < 0);
+  const colors = rows.map((r) => r.color ?? (anyEmphasis && !r.emphasis ? C.muted : C.owner));
+  const margin = valueMargin(texts);
   return (
-    <div className={`viz-bars ${signed ? 'viz-bars-signed' : ''}`} role="list">
-      {rows.map((r) => {
-        const w = Math.abs(r.value) / m;
-        const color = r.color ?? (anyEmphasis && !r.emphasis ? C.muted : C.owner);
-        return (
-          <div key={r.id} className="viz-bar-row" role="listitem" tabIndex={0} data-tip={`${r.label}: ${r.text}`}>
-            <span className="viz-bar-label">
-              {r.label}
-              {r.sub && <span className="viz-bar-sub">{r.sub}</span>}
-            </span>
-            <span className="viz-bar-track">
-              {signed ? (
-                <>
-                  <span className="viz-bar-half viz-bar-neg">{r.value < 0 && <span className="viz-bar viz-bar-end" style={{ width: pct(w), background: color }} />}</span>
-                  <span className="viz-bar-half viz-bar-pos">{r.value > 0 && <span className="viz-bar" style={{ width: pct(w), background: color }} />}</span>
-                </>
-              ) : (
-                r.value !== 0 && <span className="viz-bar" style={{ width: pct(w), background: color }} />
-              )}
-            </span>
-            <span className={`viz-bar-value ${r.emphasis ? 'viz-strong' : ''}`}>{r.text}</span>
-          </div>
-        );
-      })}
-    </div>
+    <BarChart
+      responsive
+      style={{ width: '100%', height: rows.length * (labelLines(rows.map((r) => r.label + (r.sub ?? ''))) === 2 ? 74 : 58) + 8 }}
+      data={rows}
+      layout="vertical"
+      margin={{ top: labelLines(rows.map((r) => r.label + (r.sub ?? ''))) === 2 ? 38 : 22, bottom: 2, left: margin, right: signed ? margin : 0 }}
+      barCategoryGap={0}
+    >
+      <XAxis type="number" hide reversed domain={signed ? [-m, m] : [0, m]} />
+      <YAxis type="category" dataKey="id" hide />
+      {signed && <ReferenceLine x={0} stroke="#9aa4b2" strokeWidth={1.5} />}
+      <Tooltip
+        cursor={{ fill: 'rgba(37,125,224,0.06)' }}
+        content={({ active, payload }) => {
+          const r = active && payload?.[0]?.payload ? (payload[0].payload as BarRow) : null;
+          return r ? <TipCard lines={[{ label: r.label, value: r.text }]} /> : null;
+        }}
+      />
+      <Bar
+        dataKey="value"
+        barSize={18}
+        {...anim()}
+        shape={(p: object & { payload?: BarRow }) => <Rectangle {...p} radius={(p.payload?.value ?? 0) < 0 ? [0, 7, 7, 0] : [7, 0, 0, 7]} />}
+      >
+        {rows.map((r, i) => (
+          <Cell key={r.id} fill={colors[i]} />
+        ))}
+        <LabelList content={<EndLabel texts={texts} negative={negative} bold={rows.map((r) => !!r.emphasis)} />} />
+        <LabelList content={<RowLabel names={rows.map((r) => r.label)} subs={rows.map((r) => r.sub)} strong={rows.map((r) => !!r.emphasis)} lines={labelLines(rows.map((r) => r.label + (r.sub ?? '')))} />} />
+      </Bar>
+    </BarChart>
   );
 }
 
@@ -153,54 +251,81 @@ export interface Part {
   text: string;
 }
 
-/** One whole split into parts. Tall: amounts inside where they fit, legend below. Thin: no text (figures beside it). */
+/** One whole split into parts: one stacked bar (labels inside where they fit), with a legend below. */
 export function SegmentedBar({ parts, tall = false, legend = true }: { parts: Part[]; tall?: boolean; legend?: boolean }) {
-  const total = parts.reduce((s, p) => s + Math.max(0, p.value), 0);
+  const shown = parts.filter((p) => p.value > 0);
+  const total = shown.reduce((s, p) => s + p.value, 0);
   if (total <= 0) return null;
+  const row = Object.fromEntries([['k', 'all'], ...shown.map((p) => [p.key, p.value])]);
+  const h = tall ? 40 : 18;
+  const last = shown.length - 1;
   return (
-    <div className="viz-seg-wrap">
-      <div className={`viz-seg ${tall ? 'viz-seg-tall' : 'viz-seg-thin'}`} role="img" aria-label={parts.map((p) => `${p.label}: ${p.text}`).join('; ')}>
-        {parts
-          .filter((p) => p.value > 0)
-          .map((p) => {
-            const share = p.value / total;
-            return (
-              <span key={p.key} className="viz-seg-part" tabIndex={0} data-tip={`${p.label}: ${p.text} (${Math.round(share * 100)}%)`} style={{ flexGrow: share, background: p.color, color: ON_SERIES(p.color) }}>
-                {tall && share >= 0.16 ? p.text : ''}
-              </span>
-            );
-          })}
-      </div>
+    <div className="viz-seg-wrap" role="img" aria-label={shown.map((p) => `${p.label}: ${p.text}`).join('; ')}>
+      <BarChart responsive style={{ width: '100%', height: h }} data={[row]} layout="vertical" margin={{ top: 0, bottom: 0, left: 0, right: 0 }} barCategoryGap={0}>
+        <XAxis type="number" hide reversed domain={[0, total]} />
+        <YAxis type="category" dataKey="k" hide />
+        <Tooltip
+          cursor={false}
+          content={({ active }) =>
+            active ? <TipCard lines={shown.map((p) => ({ label: p.label, value: `${p.text} (${Math.round((p.value / total) * 100)}%)`, color: p.color }))} /> : null
+          }
+        />
+        {shown.map((p, i) => (
+          <Bar
+            key={p.key}
+            dataKey={p.key}
+            stackId="s"
+            fill={p.color}
+            stroke="#fff"
+            strokeWidth={2}
+            barSize={h}
+            {...anim()}
+            radius={shown.length === 1 ? [8, 8, 8, 8] : i === 0 ? [0, 8, 8, 0] : i === last ? [8, 0, 0, 8] : 0}
+          >
+            {tall && (
+              <LabelList
+                dataKey={p.key}
+                content={(lp: LabelProps) => {
+                  const w = Math.abs(num(lp.width));
+                  if (w < textWidth(p.text)) return null;
+                  const x = Math.min(num(lp.x), num(lp.x) + num(lp.width));
+                  return (
+                    <text x={x + w - 10} y={num(lp.y) + num(lp.height) / 2} dy="0.35em" direction="rtl" textAnchor="start" fill={ON_SERIES(p.color)} className="viz-val viz-val-strong">
+                      {p.text}
+                    </text>
+                  );
+                }}
+              />
+            )}
+          </Bar>
+        ))}
+      </BarChart>
       {legend && (
         <ul className="viz-legend viz-legend-inline">
-          {parts
-            .filter((p) => p.value > 0)
-            .map((p) => (
-              <li key={p.key}>
-                <span className="viz-key" style={{ background: p.color }} aria-hidden="true" />
-                {p.label}
-                {(!tall || p.value / total < 0.16) && <span className="viz-legend-figure">{p.text}</span>}
-              </li>
-            ))}
+          {shown.map((p) => (
+            <li key={p.key}>
+              <span className="viz-key" style={{ background: p.color }} aria-hidden="true" />
+              {p.label}
+              <span className="viz-legend-figure">{p.text}</span>
+            </li>
+          ))}
         </ul>
       )}
     </div>
   );
 }
 
-/** A ratio against a limit, with an optional marker (e.g. the developer's hurdle). */
+/** A ratio against a limit, with an optional target line. */
 export function Meter({ value, max, text, marker, color = C.owner }: { value: number; max: number; text: string; marker?: { value: number; label: string }; color?: string }) {
-  const w = max > 0 ? value / max : 0;
   return (
-    <div className="viz-meter" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-valuetext={text} tabIndex={0} data-tip={text}>
-      <span className="viz-meter-track">
-        <span className="viz-meter-fill" style={{ width: pct(w), background: color }} />
-        {marker && <span className="viz-meter-marker" style={{ insetInlineStart: pct(marker.value / max) }} title={marker.label} />}
-      </span>
-      <span className="viz-meter-text">
-        {text}
-        {marker && <span className="viz-bar-sub">{marker.label}</span>}
-      </span>
+    <div className="viz-meter" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-valuetext={text}>
+      <BarChart responsive style={{ width: '100%', height: marker ? 46 : 26 }} data={[{ k: 'm', v: Math.max(0, Math.min(value, max)) }]} layout="vertical" margin={{ top: marker ? 20 : 3, bottom: 3, left: 0, right: 0 }}>
+        <XAxis type="number" hide reversed domain={[0, max]} />
+        <YAxis type="category" dataKey="k" hide />
+        <Bar dataKey="v" fill={color} barSize={16} radius={[8, 0, 0, 8]} background={{ fill: '#e3edfb', radius: 8 }} {...anim()} />
+        {marker && <ReferenceLine x={marker.value} stroke="#1f2937" strokeWidth={2} label={{ value: marker.label, position: 'top', fill: '#1f2937', fontSize: 11 }} />}
+      </BarChart>
+      <span className="viz-meter-text">{text}</span>
     </div>
   );
 }
@@ -209,31 +334,6 @@ export interface Step {
   label: string;
   value: number;
   text: string;
-}
-
-/** A bridge: each step moves the running total; the total closes it. Up = blue, down = red, total = dark blue. */
-export function Waterfall({ steps, total }: { steps: Step[]; total: Step }) {
-  const marks = bridge(steps);
-  const lo = Math.min(0, ...marks.map((m) => Math.min(m.from, m.to)), total.value);
-  const hi = Math.max(0, ...marks.map((m) => Math.max(m.from, m.to)), total.value);
-  const span = Math.max(1e-9, hi - lo);
-  const pos = (x: number) => (x - lo) / span;
-  const row = (key: string, label: string, text: string, a: number, b: number, color: string, strong = false) => (
-    <div key={key} className={`viz-wf-row ${strong ? 'viz-wf-total' : ''}`} role="listitem" tabIndex={0} data-tip={`${label}: ${text}`}>
-      <span className="viz-bar-label">{label}</span>
-      <span className="viz-bar-track viz-wf-track">
-        {lo < 0 && <span className="viz-wf-zero" style={{ insetInlineStart: pct(pos(0)) }} />}
-        <span className="viz-wf-bar" style={{ insetInlineStart: pct(pos(Math.min(a, b))), width: pct(Math.abs(b - a) / span), background: color }} />
-      </span>
-      <span className={`viz-bar-value ${strong ? 'viz-strong' : ''}`}>{text}</span>
-    </div>
-  );
-  return (
-    <div className="viz-wf" role="list">
-      {marks.map((m, i) => row(`s${i}`, m.label, m.text, m.from, m.to, m.value >= 0 ? C.owner : C.bad))}
-      {row('total', total.label, total.text, 0, total.value, C.total, true)}
-    </div>
-  );
 }
 
 /** Running from / to of each bridge step (pure). */
@@ -246,6 +346,47 @@ export function bridge(steps: Step[]): (Step & { from: number; to: number })[] {
   return out;
 }
 
+/** A bridge: each step moves the running total; the total closes it. Up = blue, down = red, total = dark blue. */
+export function Waterfall({ steps, total }: { steps: Step[]; total: Step }) {
+  const marks = bridge(steps);
+  const rows = [
+    ...marks.map((m, i) => ({ id: `s${i}`, label: m.label, text: m.text, range: [Math.min(m.from, m.to), Math.max(m.from, m.to)] as [number, number], color: m.value >= 0 ? C.owner : C.bad })),
+    { id: 'total', label: total.label, text: total.text, range: [Math.min(0, total.value), Math.max(0, total.value)] as [number, number], color: C.total },
+  ];
+  const lo = Math.min(0, ...rows.map((r) => r.range[0]));
+  const hi = Math.max(0, ...rows.map((r) => r.range[1]));
+  const texts = rows.map((r) => r.text);
+  return (
+    <BarChart
+      responsive
+      style={{ width: '100%', height: rows.length * (labelLines(rows.map((r) => r.label)) === 2 ? 72 : 56) + 8 }}
+      data={rows}
+      layout="vertical"
+      margin={{ top: labelLines(rows.map((r) => r.label)) === 2 ? 38 : 22, bottom: 2, left: valueMargin(texts), right: 0 }}
+      barCategoryGap={0}
+    >
+      <CartesianGrid horizontal={false} stroke={GRID} />
+      <XAxis type="number" hide reversed domain={[lo, hi]} />
+      <YAxis type="category" dataKey="id" hide />
+      {lo < 0 && <ReferenceLine x={0} stroke="#9aa4b2" />}
+      <Tooltip
+        cursor={{ fill: 'rgba(37,125,224,0.06)' }}
+        content={({ active, payload }) => {
+          const r = active && payload?.[0]?.payload ? (payload[0].payload as (typeof rows)[number]) : null;
+          return r ? <TipCard lines={[{ label: r.label, value: r.text, color: r.color }]} /> : null;
+        }}
+      />
+      <Bar dataKey="range" barSize={18} radius={6} {...anim()}>
+        {rows.map((r) => (
+          <Cell key={r.id} fill={r.color} />
+        ))}
+        <LabelList content={<EndLabel texts={texts} negative={rows.map(() => false)} bold={rows.map((r) => r.id === 'total')} />} />
+        <LabelList content={<RowLabel names={rows.map((r) => r.label)} strong={rows.map((r) => r.id === 'total')} lines={labelLines(rows.map((r) => r.label))} />} />
+      </Bar>
+    </BarChart>
+  );
+}
+
 /** Two measures per row on one scale (e.g. worth to you vs cost to the developer). */
 export function PairedBars({
   rows,
@@ -255,32 +396,47 @@ export function PairedBars({
   series: [{ label: string; color: string }, { label: string; color: string }];
 }) {
   const m = Math.max(1e-9, ...rows.flatMap((r) => [Math.abs(r.a ?? 0), Math.abs(r.b ?? 0)]));
+  const data = rows.map((r) => ({ ...r, a: r.a === null ? 0 : Math.abs(r.a), b: r.b === null ? 0 : Math.abs(r.b) }));
+  const aTexts = rows.map((r) => (r.a === null ? '—' : r.aText));
+  const bTexts = rows.map((r) => (r.b === null ? '—' : r.bText));
   return (
-    <div className="viz-pairs" role="list">
-      {rows.map((r) => (
-        <div key={r.id} className="viz-pair-row" role="listitem">
-          <span className="viz-bar-label">
-            {r.label}
-            {r.sub && <span className="viz-bar-sub">{r.sub}</span>}
-          </span>
-          <span className="viz-pair-bars">
-            {([
-              [r.a, r.aText, series[0]],
-              [r.b, r.bText, series[1]],
-            ] as const).map(([v, t, s], i) => (
-              <span key={i} className="viz-pair-line" tabIndex={0} data-tip={`${s.label}: ${t}`}>
-                <span className="viz-bar-track">{v !== null && v !== 0 && <span className="viz-bar" style={{ width: pct(Math.abs(v) / m), background: s.color }} />}</span>
-                <span className="viz-bar-value">{v === null ? '—' : t}</span>
-              </span>
-            ))}
-          </span>
-        </div>
-      ))}
-    </div>
+    <BarChart
+      responsive
+      style={{ width: '100%', height: rows.length * (labelLines(rows.map((r) => r.label + (r.sub ?? ''))) === 2 ? 86 : 70) + 8 }}
+      data={data}
+      layout="vertical"
+      margin={{ top: labelLines(rows.map((r) => r.label + (r.sub ?? ''))) === 2 ? 40 : 24, bottom: 2, left: valueMargin([...aTexts, ...bTexts]), right: 0 }}
+      barCategoryGap="34%"
+      barGap={4}
+    >
+      <XAxis type="number" hide reversed domain={[0, m]} />
+      <YAxis type="category" dataKey="id" hide />
+      <Tooltip
+        cursor={{ fill: 'rgba(37,125,224,0.06)' }}
+        content={({ active, payload }) => {
+          const r = active && payload?.[0]?.payload ? (payload[0].payload as (typeof rows)[number]) : null;
+          return r ? (
+            <TipCard
+              lines={[
+                { label: series[0].label, value: r.a === null ? '—' : r.aText, color: series[0].color },
+                { label: series[1].label, value: r.b === null ? '—' : r.bText, color: series[1].color },
+              ]}
+            />
+          ) : null;
+        }}
+      />
+      <Bar dataKey="a" name={series[0].label} fill={series[0].color} barSize={14} radius={[7, 0, 0, 7]} minPointSize={0} {...anim()}>
+        <LabelList content={<EndLabel texts={aTexts} negative={rows.map(() => false)} />} />
+        <LabelList content={<RowLabel names={rows.map((r) => r.label)} subs={rows.map((r) => r.sub)} lines={labelLines(rows.map((r) => r.label + (r.sub ?? '')))} />} />
+      </Bar>
+      <Bar dataKey="b" name={series[1].label} fill={series[1].color} barSize={14} radius={[7, 0, 0, 7]} {...anim()}>
+        <LabelList content={<EndLabel texts={bTexts} negative={rows.map(() => false)} />} />
+      </Bar>
+    </BarChart>
   );
 }
 
-/** Ranges on one shared axis (e.g. the combination % where each side accepts), with optional point markers. */
+/** Ranges on one shared axis (e.g. the combination % where each side accepts): one lane per series, a marker line. */
 export function RangeAxis({
   min,
   max,
@@ -296,41 +452,46 @@ export function RangeAxis({
   rows: { id: string; label: string; ranges: { from: number; to: number; color: string; label: string; lane: number }[] }[];
   marker?: { value: number; label: string };
 }) {
-  const p = (x: number) => (Math.max(min, Math.min(max, x)) - min) / (max - min);
+  const lanes = Math.max(1, ...rows.flatMap((r) => r.ranges.map((g) => g.lane + 1)));
+  const laneColor = (lane: number) => rows.flatMap((r) => r.ranges).find((g) => g.lane === lane)?.color ?? C.muted;
+  const laneLabel = (lane: number) => rows.flatMap((r) => r.ranges).find((g) => g.lane === lane)?.label ?? '';
+  // One category per (row, lane); up to two intervals per lane drawn in the same slot.
+  const data = rows.flatMap((r) =>
+    Array.from({ length: lanes }, (_, lane) => {
+      const gs = r.ranges.filter((g) => g.lane === lane);
+      const span = (g?: { from: number; to: number }) => (g ? ([g.from, Math.max(g.to, g.from + (max - min) * 0.006)] as [number, number]) : undefined);
+      return { id: `${r.id}|${lane}`, lane, row: r.label, r0: span(gs[0]), r1: span(gs[1]), text0: gs[0] ? `${format(gs[0].from)}–${format(gs[0].to)}` : '', text1: gs[1] ? `${format(gs[1].from)}–${format(gs[1].to)}` : '' };
+    }),
+  );
+  const names = Object.fromEntries(data.map((d) => [d.id, d.lane === Math.floor((lanes - 1) / 2) ? d.row : '']));
+  const h = data.length * 16 + rows.length * 14 + 40;
   return (
-    <div className="viz-ranges" role="list">
-      {rows.map((r) => (
-        <div key={r.id} className="viz-range-row" role="listitem">
-          <span className="viz-bar-label">{r.label}</span>
-          <span className="viz-range-track">
-            {r.ranges.map((g, i) => (
-              <span
-                key={i}
-                className="viz-range"
-                tabIndex={0}
-                data-tip={`${g.label}: ${g.from === g.to ? format(g.from) : `${format(g.from)}–${format(g.to)}`}`}
-                style={{ insetInlineStart: pct(p(g.from)), width: `max(6px, ${pct(p(g.to) - p(g.from))})`, background: g.color, top: `${3 + g.lane * 9}px` }}
-              />
-            ))}
-            {marker && <span className="viz-range-marker" style={{ insetInlineStart: pct(p(marker.value)) }} title={marker.label} />}
-          </span>
-        </div>
-      ))}
-      <div className="viz-range-row viz-range-axis" aria-hidden="true">
-        <span className="viz-bar-label" />
-        <span className="viz-range-track viz-range-ticks">
-          {ticks.map((t, i) => (
-            <span key={t} className={`viz-tick ${i === 0 ? 'viz-tick-first' : i === ticks.length - 1 ? 'viz-tick-last' : ''}`} style={{ insetInlineStart: pct(p(t)) }}>
-              {format(t)}
-            </span>
+    <BarChart responsive style={{ width: '100%', height: h }} data={data} layout="vertical" margin={{ top: marker ? 22 : 6, bottom: 4, left: 14, right: 0 }} barCategoryGap={3} barGap={-12}>
+      <CartesianGrid horizontal={false} stroke={GRID} />
+      <XAxis type="number" reversed domain={[min, max]} ticks={ticks} tickFormatter={format} tick={AXIS_TICK} axisLine={{ stroke: '#c3cad5' }} tickLine={false} />
+      <YAxis type="category" dataKey="id" orientation="right" width={LABEL_W} axisLine={false} tickLine={false} interval={0} tick={<CategoryTick names={names} height={48} />} />
+      <Tooltip
+        cursor={{ fill: 'rgba(37,125,224,0.06)' }}
+        content={({ active, payload }) => {
+          const d = active && payload?.[0]?.payload ? (payload[0].payload as (typeof data)[number]) : null;
+          if (!d) return null;
+          const v = [d.text0, d.text1].filter(Boolean).join(' · ') || 'לא נמצא בטווח';
+          return <TipCard lines={[{ label: `${d.row} — ${laneLabel(d.lane)}`, value: v, color: laneColor(d.lane) }]} />;
+        }}
+      />
+      {(['r0', 'r1'] as const).map((k) => (
+        <Bar key={k} dataKey={k} barSize={12} radius={6} {...anim()}>
+          {data.map((d) => (
+            <Cell key={d.id} fill={laneColor(d.lane)} />
           ))}
-        </span>
-      </div>
-    </div>
+        </Bar>
+      ))}
+      {marker && <ReferenceLine x={marker.value} stroke="#1f2937" strokeWidth={2} label={{ value: marker.label, position: 'top', fill: '#1f2937', fontSize: 11 }} />}
+    </BarChart>
   );
 }
 
-/** Three values per row on one axis (favourable · base · adverse), joined by a hairline. */
+/** Three values per row on one axis (favourable · base · adverse), joined by a line. */
 export function DotRange({
   rows,
   series,
@@ -341,40 +502,63 @@ export function DotRange({
   format: (x: number) => string;
 }) {
   const all = rows.flatMap((r) => r.values.filter((v): v is number => v !== null));
+  const uid = useId();
   if (!all.length) return null;
-  const lo = Math.min(...all, 0);
+  const names = Object.fromEntries(rows.map((r) => [r.id, r.label]));
+  const lo = Math.min(...all);
   const hi = Math.max(...all);
-  const p = (x: number) => (x - lo) / Math.max(1e-9, hi - lo);
+  const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.05 || 1;
   return (
-    <div className="viz-dots" role="list">
+    <ScatterChart responsive style={{ width: '100%', height: rows.length * 52 + 40 }} margin={{ top: 8, bottom: 4, left: 14, right: 0 }}>
+      <CartesianGrid horizontal={false} stroke={GRID} />
+      <XAxis type="number" dataKey="x" reversed domain={[lo - pad, hi + pad]} tickFormatter={(v: number) => format(v).replace(' ₪', '')} tick={AXIS_TICK} axisLine={{ stroke: '#c3cad5' }} tickLine={false} tickCount={4} />
+      <YAxis type="category" dataKey="y" orientation="right" width={LABEL_W} axisLine={false} tickLine={false} allowDuplicatedCategory={false} interval={0} tick={<CategoryTick names={names} />} />
+      <Tooltip
+        cursor={false}
+        content={({ active, payload }) => {
+          const p = active && payload?.[0]?.payload ? (payload[0].payload as { y: string; s?: number }) : null;
+          if (!p) return null;
+          const r = rows.find((x) => x.id === p.y);
+          return r ? <TipCard lines={r.values.map((v, i) => ({ label: series[i].label, value: v === null ? '—' : format(v), color: series[i].color }))} /> : null;
+        }}
+      />
       {rows.map((r) => {
         const vs = r.values.filter((v): v is number => v !== null);
-        return (
-          <div key={r.id} className={`viz-dot-row ${r.emphasis ? 'viz-strong' : ''}`} role="listitem">
-            <span className="viz-bar-label">{r.label}</span>
-            <span className="viz-dot-track">
-              {vs.length > 1 && <span className="viz-dot-span" style={{ insetInlineStart: pct(p(Math.min(...vs))), width: pct(p(Math.max(...vs)) - p(Math.min(...vs))) }} />}
-              {r.values.map((v, i) =>
-                v === null ? null : (
-                  <span key={i} className="viz-dot" tabIndex={0} data-tip={`${series[i].label}: ${format(v)}`} style={{ insetInlineStart: pct(p(v)), background: series[i].color }} />
-                ),
-              )}
-            </span>
-            <span className="viz-bar-value">{r.values[1] === null ? '—' : format(r.values[1]!)}</span>
-          </div>
-        );
+        return vs.length > 1 ? (
+          <Scatter
+            key={`${uid}-span-${r.id}`}
+            data={[
+              { x: Math.min(...vs), y: r.id },
+              { x: Math.max(...vs), y: r.id },
+            ]}
+            line={{ stroke: '#b6bfcc', strokeWidth: 3 }}
+            shape={() => <g />}
+            isAnimationActive={false}
+            legendType="none"
+          />
+        ) : null;
       })}
-    </div>
+      {series.map((s, i) => (
+        <Scatter
+          key={s.label}
+          name={s.label}
+          data={rows.filter((r) => r.values[i] !== null).map((r) => ({ x: r.values[i]!, y: r.id, s: i }))}
+          fill={s.color}
+          shape={(p: { cx?: number; cy?: number }) => <circle cx={p.cx} cy={p.cy} r={i === 1 ? 8 : 6.5} fill={s.color} stroke="#fff" strokeWidth={2} />}
+          {...anim()}
+        />
+      ))}
+    </ScatterChart>
   );
 }
 
-/** Lines over time (≤ 3 series, one axis), with a crosshair readout of every series at the nearest x. */
+/** Lines over time (≤ 3 series, one axis): the first as a soft area, the rest as lines; crosshair tooltip. */
 export function LineChart({
   series,
   xs,
   xLabel,
   yFormat,
-  height = 180,
+  height = 220,
 }: {
   series: { label: string; color: string; ys: number[] }[];
   xs: number[];
@@ -382,72 +566,38 @@ export function LineChart({
   yFormat: (y: number) => string;
   height?: number;
 }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const W = 600;
-  const H = height;
-  const pad = { l: 56, r: 12, t: 10, b: 24 };
-  const all = series.flatMap((s) => s.ys);
-  const yMax = Math.max(1, ...all);
-  const yMin = Math.min(0, ...all);
-  const nice = niceTicks(yMin, yMax, 4);
-  const top = nice[nice.length - 1];
-  const bottom = nice[0];
-  const x = (i: number) => pad.l + (i / Math.max(1, xs.length - 1)) * (W - pad.l - pad.r);
-  const y = (v: number) => pad.t + (1 - (v - bottom) / Math.max(1e-9, top - bottom)) * (H - pad.t - pad.b);
-  const near = (clientX: number, el: SVGSVGElement) => {
-    const r = el.getBoundingClientRect();
-    const sx = ((clientX - r.left) / r.width) * W;
-    return Math.max(0, Math.min(xs.length - 1, Math.round(((sx - pad.l) / (W - pad.l - pad.r)) * (xs.length - 1))));
-  };
-  const readout = hover === null ? null : `${xLabel(xs[hover])}: ${series.map((s) => `${s.label} ${yFormat(s.ys[hover])}`).join(' · ')}`;
+  const uid = useId().replace(/:/g, '');
+  const data = useMemo(() => xs.map((x, i) => Object.fromEntries([['x', x], ...series.map((s, j) => [`s${j}`, s.ys[i]])])), [xs, series]);
   return (
     <div className="viz-line" dir="ltr">
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label={series.map((s) => `${s.label}: ${xLabel(xs[0])} ${yFormat(s.ys[0])} → ${xLabel(xs[xs.length - 1])} ${yFormat(s.ys[s.ys.length - 1])}`).join('; ')}
-        tabIndex={0}
-        onPointerMove={(e) => setHover(near(e.clientX, e.currentTarget))}
-        onPointerLeave={() => setHover(null)}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowRight') setHover((h) => Math.min(xs.length - 1, (h ?? -1) + 1));
-          if (e.key === 'ArrowLeft') setHover((h) => Math.max(0, (h ?? xs.length) - 1));
-        }}
-        onBlur={() => setHover(null)}
-      >
-        {nice.map((t) => (
-          <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className={t === 0 ? 'viz-axis' : 'viz-grid'} />
-            <text x={pad.l - 6} y={y(t) + 4} textAnchor="end" className="viz-tick-text">
-              {yFormat(t)}
-            </text>
-          </g>
-        ))}
-        {xs.map((v, i) =>
-          i === 0 || i === xs.length - 1 || i % Math.ceil(xs.length / 6) === 0 ? (
-            <text key={v} x={x(i)} y={H - 6} textAnchor="middle" className="viz-tick-text">
-              {xLabel(v)}
-            </text>
-          ) : null,
+      <ComposedChart responsive style={{ width: '100%', height }} data={data} margin={{ top: 10, bottom: 0, left: 4, right: 12 }}>
+        <defs>
+          {series.map((s, j) => (
+            <linearGradient key={j} id={`${uid}-g${j}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={s.color} stopOpacity={0.22} />
+              <stop offset="100%" stopColor={s.color} stopOpacity={0.02} />
+            </linearGradient>
+          ))}
+        </defs>
+        <CartesianGrid vertical={false} stroke={GRID} />
+        <XAxis dataKey="x" tickFormatter={xLabel} tick={AXIS_TICK} axisLine={{ stroke: '#c3cad5' }} tickLine={false} minTickGap={16} />
+        <YAxis tickFormatter={yFormat} tick={AXIS_TICK} axisLine={false} tickLine={false} width={64} tickCount={5} />
+        <Tooltip
+          cursor={{ stroke: '#6b7280', strokeWidth: 1 }}
+          content={({ active, payload, label }) =>
+            active && payload?.length ? (
+              <TipCard lines={[{ label: '', value: xLabel(Number(label)) }, ...series.map((s, j) => ({ label: s.label, value: yFormat(Number(payload.find((p) => p.dataKey === `s${j}`)?.value ?? 0)), color: s.color }))]} />
+            ) : null
+          }
+        />
+        {series.map((s, j) =>
+          j === 0 ? (
+            <Area key={j} type="monotone" dataKey={`s${j}`} name={s.label} stroke={s.color} strokeWidth={2.5} fill={`url(#${uid}-g${j})`} dot={false} activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }} {...anim()} />
+          ) : (
+            <Line key={j} type="monotone" dataKey={`s${j}`} name={s.label} stroke={s.color} strokeWidth={2.5} dot={false} activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }} {...anim()} />
+          ),
         )}
-        {series.map((s) => (
-          <g key={s.label}>
-            <polyline fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" points={s.ys.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
-            <circle cx={x(s.ys.length - 1)} cy={y(s.ys[s.ys.length - 1])} r={4} fill={s.color} stroke="#fff" strokeWidth={2} />
-          </g>
-        ))}
-        {hover !== null && (
-          <g>
-            <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} className="viz-crosshair" />
-            {series.map((s) => (
-              <circle key={s.label} cx={x(hover)} cy={y(s.ys[hover])} r={4} fill={s.color} stroke="#fff" strokeWidth={2} />
-            ))}
-          </g>
-        )}
-      </svg>
-      <p className="viz-readout" aria-live="polite" dir="rtl">
-        {readout ?? 'העבירו את הסמן (או חצים במקלדת) כדי לראות כל שנה'}
-      </p>
+      </ComposedChart>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { LockSimple, LockSimpleOpen } from '@phosphor-icons/react';
 import type { Goal } from '../../domain/types';
 import type { DecisionEngine } from '../../hooks/useDecisionEngine';
 import { GOAL_LABELS } from '../../optimizer/explain';
@@ -44,13 +45,15 @@ export function AnswersBar({ engine, saved, onEdit, onForget }: Props) {
       <p className="answers-storage">
         {saved ? (
           <>
-            🔒 התשובות שמורות בדפדפן הזה בלבד.{' '}
+            <LockSimple size={18} weight="duotone" aria-hidden="true" className="inline-icon" /> התשובות שמורות בדפדפן הזה בלבד.{' '}
             <button type="button" className="link-btn" onClick={onForget}>
               מחיקת התשובות השמורות
             </button>
           </>
         ) : (
-          '🔒 התשובות לא נשמרות — הן יימחקו כשתסגרו את הדף.'
+          <>
+            <LockSimpleOpen size={18} weight="duotone" aria-hidden="true" className="inline-icon" /> התשובות לא נשמרות — הן יימחקו כשתסגרו את הדף.
+          </>
         )}
       </p>
     </section>

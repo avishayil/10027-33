@@ -1,38 +1,46 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { PROJECT_CONFIG } from './data/config';
 import { withArrangement } from './domain/arrangements';
 import { Assumptions } from './components/assumptions/Assumptions';
-import {
-  AllocationTable,
-  CostLedger,
-  DeveloperPanel,
-  Financing,
-  LandReferences,
-  NegotiationPanel,
-  PriceConditionalRoutes,
-  ProjectionSection,
-  ScenarioComparison,
-  StrategyComparison,
-  WhyFits,
-} from './components/comparisons/DetailSections';
+import * as Detail from './components/comparisons/DetailSections';
 import { JointSearch } from './components/comparisons/JointSearch';
-import { ConcessionsCard, concessionRoute } from './components/comparisons/Concessions';
-import { ContingentCard, GroupPlanner } from './components/comparisons/PhaseF';
+import { ConcessionsCard as ConcessionsCardRaw, concessionRoute } from './components/comparisons/Concessions';
+import { ContingentCard as ContingentCardRaw, GroupPlanner } from './components/comparisons/PhaseF';
 import { AnswersBar, TermsCard } from './components/inputs/AnswersBar';
 import { Wizard, type WizardStep } from './components/inputs/Wizard';
 import { PrintHeader } from './components/print/PrintHeader';
 import { PrintReport } from './components/print/PrintReport';
 import { OfferCheck } from './components/offer/OfferCheck';
-import { TermsToRequestCard } from './components/comparisons/TermsToRequest';
+import { TermsToRequestCard as TermsToRequestCardRaw } from './components/comparisons/TermsToRequest';
 import { EMPTY_OFFER, type ActualOffer } from './optimizer/offer';
 import { FollowUps } from './components/verdict/FollowUps';
-import { TopPriorities } from './components/verdict/TopPriorities';
-import { Alternatives, Verdict } from './components/verdict/Verdict';
+import { TopPriorities as TopPrioritiesRaw } from './components/verdict/TopPriorities';
+import { Alternatives as AlternativesRaw, Verdict as VerdictRaw } from './components/verdict/Verdict';
 import { DISCLAIMER_SHORT } from './content/sourcesAndDisclaimer';
 import { MAVAT_URL } from './data/parcel33';
 import { useDecisionEngine } from './hooks/useDecisionEngine';
 import { clearInputs, loadInputs, saveInputs } from './hooks/storage';
 
+
+// Cards with charts render from the analysed snapshot, which does not change while the user types or drags a slider:
+// memoised, they skip those renders (the inputs stay responsive with ~30 charts on the page).
+const TopPriorities = memo(TopPrioritiesRaw);
+const Verdict = memo(VerdictRaw);
+const Alternatives = memo(AlternativesRaw);
+const TermsToRequestCard = memo(TermsToRequestCardRaw);
+const ConcessionsCard = memo(ConcessionsCardRaw);
+const ContingentCard = memo(ContingentCardRaw);
+const AllocationTable = memo(Detail.AllocationTable);
+const CostLedger = memo(Detail.CostLedger);
+const DeveloperPanel = memo(Detail.DeveloperPanel);
+const Financing = memo(Detail.Financing);
+const LandReferences = memo(Detail.LandReferences);
+const NegotiationPanel = memo(Detail.NegotiationPanel);
+const PriceConditionalRoutes = memo(Detail.PriceConditionalRoutes);
+const ProjectionSection = memo(Detail.ProjectionSection);
+const ScenarioComparison = memo(Detail.ScenarioComparison);
+const StrategyComparison = memo(Detail.StrategyComparison);
+const WhyFits = memo(Detail.WhyFits);
 
 const ADVANCED_KEY = 'mimush-chacham:advanced-view';
 const readAdvanced = () => {
@@ -132,7 +140,13 @@ export default function App() {
           <main className={`main-view ${engine.updating ? 'results-updating' : ''}`} aria-busy={engine.updating || undefined}>
             {engine.analysis && <PrintHeader analysis={engine.analysis} updating={engine.updating} build={__BUILD_VERSION__} />}
             {engine.analysis && <PrintReport analysis={engine.analysis} offer={offer} />}
-            {result && profile && <TopPriorities result={result} goal={profile.goal} combinationPct={terms.combinationPct} availableCapital={profile.availableCapital} basisKnown={typeof profile.acquisitionBasis === 'number'} />}
+            {result && profile && <TopPriorities
+                result={result}
+                goal={(engine.analysis?.profile ?? profile).goal}
+                combinationPct={(engine.analysis?.terms ?? terms).combinationPct}
+                availableCapital={(engine.analysis?.profile ?? profile).availableCapital}
+                basisKnown={typeof (engine.analysis?.profile ?? profile).acquisitionBasis === 'number'}
+              />}
             <AnswersBar
               engine={engine}
               saved={remember}
@@ -151,16 +165,16 @@ export default function App() {
                 <h2 className="section-title section-divider">פירוט מלא</h2>
                 <Verdict
                   result={result}
-                  goal={profile!.goal}
-                  combinationPct={terms.combinationPct}
-                  developerMarkup={terms.developerMarkup}
+                  goal={(engine.analysis?.profile ?? profile!).goal}
+                  combinationPct={(engine.analysis?.terms ?? terms).combinationPct}
+                  developerMarkup={(engine.analysis?.terms ?? terms).developerMarkup}
                 />
                 <FollowUps questions={result.followUpQuestions} onAnswer={edit} />
                 <TermsCard engine={engine} />
                 <Alternatives result={result} />
                 <PriceConditionalRoutes result={result} />
                 <h2 className="section-title section-divider">פירוט ובדיקה</h2>
-                <WhyFits result={result} goal={profile!.goal} />
+                <WhyFits result={result} goal={(engine.analysis?.profile ?? profile!).goal} />
                 <StrategyComparison result={result} />
                 {focus && <CostLedger result={result} initial={focus} />}
                 <AllocationTable result={result} />
@@ -170,7 +184,7 @@ export default function App() {
                   <TermsToRequestCard result={engine.analysis.result} profile={engine.analysis.profile} terms={engine.analysis.terms} config={engine.analysis.config} />
                 )}
                 <NegotiationPanel result={result} />
-                <DeveloperPanel result={result} combinationPct={terms.combinationPct} />
+                <DeveloperPanel result={result} combinationPct={(engine.analysis?.terms ?? terms).combinationPct} />
                 {engine.analysis && (
                   <OfferCheck offer={offer} onChange={setOffer} profile={engine.analysis.profile} terms={engine.analysis.terms} config={engine.analysis.config} />
                 )}

@@ -1,3 +1,4 @@
+import { LockSimple } from '@phosphor-icons/react';
 /**
  * First-run onboarding: one question per step, so every user sees the important assumptions
  * before the first recommendation. Re-opened from the main screen to edit an answer.
@@ -160,7 +161,10 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
             </p>
             <ul className="welcome-points">
               <li>⏱️ לוקח כדקה.</li>
-              <li>🔒 הכול מחושב בדפדפן שלכם. שום נתון לא נשלח לשום מקום.</li>
+              <li className="icon-line">
+                <LockSimple size={18} weight="duotone" aria-hidden="true" />
+                הכול מחושב בדפדפן שלכם. שום נתון לא נשלח לשום מקום.
+              </li>
               <li>📐 התוצאות הן אומדנים — לא שומה, ייעוץ משפטי, מס או אישור בנק.</li>
             </ul>
           </div>

@@ -300,6 +300,7 @@ function RangeField({
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         aria-valuetext={pct(value)}
+        style={{ '--fill': `${((value - min) / (max - min)) * 100}%` } as React.CSSProperties}
       />
       <span className="range-scale" aria-hidden="true">
         {marks.map((m) => (
