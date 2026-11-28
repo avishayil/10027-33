@@ -2,6 +2,7 @@ import { CONFIG_VERSION } from '../../data/config';
 import type { AnalysisSnapshot } from '../../hooks/useDecisionEngine';
 import { GOAL_LABELS } from '../../optimizer/explain';
 import { formatCurrency, formatNumber } from '../../utils/format';
+import { CREDIT_TEXT } from '../../content/credit';
 
 const ARR: Record<string, string> = { gross: 'ברוטו (אתם משלמים מס שבח והיטל)', mixed: 'מעורבת (היזם משלם היטל)', net: 'נטו (היזם משלם את המסים)' };
 
@@ -31,6 +32,7 @@ export function PrintHeader({ analysis, updating, build }: { analysis: AnalysisS
         חישוב {analysis.id} · {when} · גרסת נתונים {CONFIG_VERSION} · מחירי היום נכון ל-{config.analysis.valuationDate} · build {build}
       </p>
       <p>אומדן בלבד — לבדיקה מול יזם, שמאי, עורך דין ויועץ משכנתאות. טרם נבדק מקצועית.</p>
+      <p>{CREDIT_TEXT}</p>
     </section>
   );
 }

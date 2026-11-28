@@ -5620,3 +5620,20 @@ td .risk-meter {
 .variant-kind {
   color: var(--primary);
 }
+
+/* The author's credit (see LICENSE) — under every screen and in the printout. */
+.credit {
+  margin: 16px auto 0;
+  max-width: 60rem;
+  padding: 0 16px;
+  text-align: center;
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+.credit a {
+  color: var(--primary);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

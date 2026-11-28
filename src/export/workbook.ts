@@ -10,6 +10,7 @@
  */
 import { CPI_DEC_CHANGES, CPI_FIRST_YEAR, CPI_SOURCE, CPI_YEAR_TO_DATE } from '../data/cpi';
 import { getLot, getVersion, PARCEL } from '../data/parcel33';
+import { AUTHOR_EN, CREDIT_TEXT } from '../content/credit';
 import { approvalMonth, permitMonth } from '../domain/construction';
 import { mortgageCapacity } from '../domain/mortgage';
 import { rightsAllocation } from '../domain/rightsAllocation';
@@ -369,10 +370,12 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
     ...flows.map((f, i) => [f.name, `תזרים חודשי של ${i === 0 ? 'הכיוון שלכם' : `אפשרות ${i + 1}`}, עם סיכומים לפי שלב`] as [string, string]),
   ])
     M.add([n, d]);
+  M.add([]);
+  M.add([note(CREDIT_TEXT)]);
 
   return writeXlsx(
     [D.spec([13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13]), M.spec([34, 70]), I.spec([42, 22, 48], 3), A.spec([44, 16, 20, 60], 3), P.spec([10, 24, 28], 3), Cc.spec([40, 18, 42, 16, 12], 2), T.spec([38, 18, 50, 16, 12], 3), Rt.spec([46, 22, 18, 12, 14, 10, 14, 14, 12, 14, 14, 60, 14, 14, 16, 16, 16, 16, 14, 16, 16, 10, 14, 20], 3), ...flows.map((f) => f.spec([12, 10, 16, 52, 16, 14, 14, 8, 14, 14, 16, 16, 16], 15))],
-    { title: 'מימוש חכם — ייצוא החישוב', created: x.computedAt },
+    { title: 'מימוש חכם — ייצוא החישוב', created: x.computedAt, creator: AUTHOR_EN },
   );
 }
 

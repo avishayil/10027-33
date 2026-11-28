@@ -318,7 +318,7 @@ const rels = (items: { id: string; type: string; target: string }[]) =>
   items.map((x) => `<Relationship Id="${x.id}" Type="${x.type}" Target="${x.target}"/>`).join('') +
   '</Relationships>';
 
-export function writeXlsx(sheets: SheetSpec[], meta: { title: string; created: string }): Uint8Array {
+export function writeXlsx(sheets: SheetSpec[], meta: { title: string; created: string; creator?: string }): Uint8Array {
   const styles = new Styles();
   const files: Record<string, Uint8Array> = {};
   const overrides: string[] = [];
@@ -366,7 +366,7 @@ export function writeXlsx(sheets: SheetSpec[], meta: { title: string; created: s
   files['docProps/core.xml'] = strToU8(
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
-      `<dc:title>${esc(meta.title)}</dc:title><dcterms:created xsi:type="dcterms:W3CDTF">${esc(meta.created)}</dcterms:created>` +
+      `<dc:title>${esc(meta.title)}</dc:title>${meta.creator ? `<dc:creator>${esc(meta.creator)}</dc:creator>` : ''}<dcterms:created xsi:type="dcterms:W3CDTF">${esc(meta.created)}</dcterms:created>` +
       '</cp:coreProperties>',
   );
   files['xl/workbook.xml'] = strToU8(

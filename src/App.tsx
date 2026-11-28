@@ -25,6 +25,7 @@ import { clearInputs, loadInputs, loadTourSeen, saveInputs, saveTourSeen } from 
 import { Tour } from './components/tour/Tour';
 import { TOURS } from './components/tour/steps';
 import { Compass } from '@phosphor-icons/react';
+import { Credit } from './components/Credit';
 
 
 // Cards with charts render from the analysed snapshot, which does not change while the user types or drags a slider:
@@ -318,6 +319,7 @@ export default function App() {
           </p>
         </footer>
       )}
+      <Credit />
       <p className="build-version" dir="ltr">
         {`build ${__BUILD_VERSION__}`}
       </p>

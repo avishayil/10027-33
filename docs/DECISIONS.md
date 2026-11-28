@@ -722,3 +722,8 @@ Owner decisions this iteration: the entitlement is the official allocation share
      ways and always includes a services way when one is feasible (`SERVICES_TYPES`, tested at 83.5 m²), each marked
      "שירותי בנייה" and named in plain words. Pure services routes need the developer's price per m², so with a small
      amount of equity they can still be infeasible; they are not forced in that case.
+182. **Credit and licence** (owner request). The work is the author's — "All rights reserved", with attribution required
+     for every permitted use (LICENSE, replacing MIT; package.json `license: SEE LICENSE IN LICENSE`). The credit
+     (`src/content/credit.ts`) is shown under every screen (`Credit`, links with 44 px targets), in the printout
+     header and in the Excel read-me sheet and `dc:creator`; tests pin all three. The README carries the author's
+     banner and a credit section, as in the author's other repositories.

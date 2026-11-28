@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.0.0-rc.13 (2026-11-28) — credit and licence
+
+**For owners**
+- **Credit.** Every screen now ends with "נבנה על ידי אבישי בר (Avishay Bar) · © 2026 כל הזכויות שמורות", linking to
+  avishay.co.il and to the code and licence. The printout and the Excel file (its read-me sheet and file properties)
+  carry the same credit.
+- **Licence.** The project is no longer MIT. All rights are reserved to Avishay Bar: viewing the code and using the
+  site for personal purposes is allowed; copying, changing, publishing or commercial use needs written permission,
+  and any permitted use must credit "אבישי בר — avishay.co.il". See LICENSE.
+- **README** rewritten: what the simulator does, screenshots, privacy, how it calculates, how to run it.
+
 ## 1.0.0-rc.12 (2026-11-28) — construction services, named clearly
 
 **For owners**

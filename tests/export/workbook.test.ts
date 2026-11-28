@@ -63,3 +63,13 @@ describe('Excel export', () => {
     for (const x of xs) expect(x).not.toMatch(/<t xml:space="preserve">[^<]*&(?!amp;|lt;|gt;|quot;)/);
   });
 });
+
+describe('Excel export credit', () => {
+  it('names the author in the file properties and on the read-me sheet', () => {
+    const files = build({});
+    expect(strFromU8(files['docProps/core.xml'])).toContain('<dc:creator>Avishay Bar</dc:creator>');
+    const text = Object.entries(files).filter(([k]) => k.startsWith('xl/')).map(([, v]) => strFromU8(v)).join('\n');
+    expect(text).toContain('נבנה על ידי אבישי בר (Avishay Bar)');
+    expect(text).toContain('כל הזכויות שמורות');
+  });
+});
