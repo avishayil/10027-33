@@ -1,12 +1,12 @@
 /** The wizard's last step: one tile per answer, with its icon and a small picture, each with a "change" button. */
-import { Bank, Handshake, MapTrifold, PiggyBank, Warning, type Icon } from '@phosphor-icons/react';
+import { Bank, Handshake, MapTrifold, PiggyBank, Receipt, Warning, type Icon } from '@phosphor-icons/react';
 import type { DecisionEngine } from '../../hooks/useDecisionEngine';
 import { formatNumber } from '../../utils/format';
 import { GOAL_ICONS } from '../charts/icons';
 import { UnitPictogram } from '../charts/Pictogram';
 import type { WizardStep } from './Wizard';
 
-const ICONS: Partial<Record<WizardStep, Icon>> = { land: MapTrifold, capital: PiggyBank, repayment: Bank, terms: Handshake };
+const ICONS: Partial<Record<WizardStep, Icon>> = { land: MapTrifold, capital: PiggyBank, repayment: Bank, tax: Receipt, terms: Handshake };
 
 export function SummaryTiles({
   engine,

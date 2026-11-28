@@ -54,7 +54,7 @@ export const PROJECT_CONFIG: ProjectConfig = {
     developerPaymentYear: COMMERCIAL.developerPaymentYear.value,
     completionPriceFactor: COMMERCIAL.completionPriceFactor.value,
     fractionCashSettlementFactor: COMMERCIAL.fractionCashSettlementFactor.value,
-    taxArrangement: 'mixed',
+    taxArrangement: 'gross',
     combinationSaleDate: 'approval',
     contractorProfitRate: COMMERCIAL.contractorProfitRate.value,
     offer: { levyCap: null, developerPaysTaxLoanInterest: false },

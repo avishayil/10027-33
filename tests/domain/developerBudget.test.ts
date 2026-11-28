@@ -5,7 +5,8 @@
  * 30–50% of the main rate). The owners' ₪11,000/m² construction-services price is unchanged.
  */
 import { describe, expect, it } from 'vitest';
-import { PROJECT_CONFIG as C } from '../../src/data/config';
+// Written against the mixed headline arrangement (the default until rc.5).
+import { C_MIXED as C } from '../fixtures/configs';
 import { getLot } from '../../src/data/parcel33';
 import { developerBudget, lotDeveloperPnL } from '../../src/domain/lotDeveloper';
 import { calculateRights } from '../../src/domain/rights';

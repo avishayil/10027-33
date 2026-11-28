@@ -28,13 +28,17 @@ afterEach(() => {
 });
 
 describe('saved answers and the offer’s tax arrangement', () => {
-  it('older saves without it load as mixed', () => {
+  it('the base assumption is always a gross deal: older saves load as gross', () => {
     withStorage(saved);
-    expect(loadInputs()!.taxArrangement).toBe('mixed');
+    expect(loadInputs()!.taxArrangement).toBe('gross');
   });
-  it('a saved arrangement is kept', () => {
+  it('a saved arrangement does not override the gross base (rc.5)', () => {
     withStorage({ ...saved, taxArrangement: 'net' });
-    expect(loadInputs()!.taxArrangement).toBe('net');
+    expect(loadInputs()!.taxArrangement).toBe('gross');
+  });
+  it('older saves get an empty purchase year', () => {
+    withStorage(saved);
+    expect(loadInputs()!.acquisitionYearText).toBe('');
   });
   it('an invalid arrangement rejects the save', () => {
     withStorage({ ...saved, taxArrangement: 'sometimes' });

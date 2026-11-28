@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.0.0-rc.5 (2026-11-28) — gross deal, real-gain tax, tax questions in the wizard
+
+**For owners**
+- **Always a gross deal**: the calculation assumes you pay the betterment levy, the capital-gains tax and the VAT on
+  construction services. A developer offer that takes some of them on can be checked in the advanced view.
+- **Capital-gains tax on the real gain**: what you paid for the land is indexed to the consumer price index, and the
+  betterment levy is deducted. When a fraction of an apartment is sold, the levy on the land you kept now counts as
+  cost too.
+- **A new question step — "המסים שלכם"**: will the apartment be your only home, and what did the land cost and when
+  (or "don't know / inherited"). It is required; it changes the taxes.
+
 ## 1.0.0-rc.4 (2026-11-28) — visual and mobile-first
 
 **For owners**

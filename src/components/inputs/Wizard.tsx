@@ -5,12 +5,12 @@ import { LockSimple, ShieldCheck, Timer } from '@phosphor-icons/react';
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { DecisionEngine } from '../../hooks/useDecisionEngine';
-import { BasisField, CapitalField, describeAnswers, GoalFields, LandFields, OfferFields, RepaymentFields, TermsFields } from './fields';
+import { CapitalField, describeAnswers, GoalFields, LandFields, OfferFields, RepaymentFields, TaxFields, TermsFields } from './fields';
 import { WelcomeScene } from '../charts/Illustrations';
 import { AssumptionBoard, CapitalUnlocks, GoalPreview, ProjectDates, RepaymentReach, WizardStepper } from './WizardVisuals';
 import { SummaryTiles } from './SummaryTiles';
 
-export const WIZARD_STEPS = ['welcome', 'land', 'capital', 'repayment', 'goal', 'terms', 'summary'] as const;
+export const WIZARD_STEPS = ['welcome', 'land', 'capital', 'repayment', 'goal', 'tax', 'terms', 'summary'] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 
 interface Props {
@@ -25,6 +25,9 @@ interface Props {
 export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, onFinish }: Props) {
   const [step, setStep] = useState<WizardStep>(startAt);
   const [acknowledged, setAcknowledged] = useState(editing);
+  // The tax answers are required ("don't know" counts as an answer): chosen once, or already given when editing.
+  const [soleChosen, setSoleChosen] = useState(editing);
+  const [basisUnknown, setBasisUnknown] = useState(editing && engine.inputs.basisText === '');
   const [remember, setRemember] = useState(initialRemember);
   const [showErrors, setShowErrors] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -42,6 +45,9 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
     capital: i.capitalText !== '' && !errors.capital,
     repayment: i.repaymentMode !== 'amount' || (i.repaymentText !== '' && !errors.repayment),
     goal: true,
+    tax:
+      soleChosen &&
+      (basisUnknown || (i.basisText !== '' && !errors.basis && i.acquisitionYearText !== '' && !errors.acquisitionYear)),
     terms: acknowledged,
     summary: true,
   };
@@ -49,6 +55,9 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
     land: 'הזינו שטח או שבר תקין כדי להמשיך.',
     capital: 'הזינו סכום — גם 0 היא תשובה. בלי זה אי אפשר לדעת מה אפשרי עבורכם.',
     repayment: 'הזינו סכום, או בחרו ״לא אקח משכנתא״ / ״עוד לא יודע/ת״.',
+    tax: !soleChosen
+      ? 'בחרו אם הדירה תהיה הדירה היחידה שלכם (״עוד לא יודעים״ היא תשובה).'
+      : 'הזינו כמה שילמתם על הקרקע ובאיזו שנה, או בחרו ״לא יודעים / ירושה״.',
     terms: 'סמנו שקראתם את ההנחות כדי להמשיך.',
   };
   const firstInvalid = WIZARD_STEPS.find((s) => !valid[s]);
@@ -79,6 +88,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
     capital: 'כמה כסף פנוי יש לכם?',
     repayment: 'כמה תוכלו להחזיר בחודש?',
     goal: 'מה הכי חשוב לכם?',
+    tax: 'המסים שלכם',
     terms: 'חשוב לדעת לפני התוצאות',
     summary: 'בדקו את התשובות',
   };
@@ -87,6 +97,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
     capital: 'כדי לפסול מסלולים שדורשים כסף שאין לכם. אנחנו לא מניחים שיש לכם כסף.',
     repayment: 'כדי לדעת אם משכנתא היא אפשרות עבורכם, ובאיזה גודל.',
     goal: 'אותם מספרים — המלצה אחרת לפי מה שחשוב לכם.',
+    tax: 'שתי שאלות שמשנות את המסים: האם זו תהיה הדירה היחידה שלכם, וכמה עלתה לכם הקרקע ומתי.',
     terms: 'אלה ההנחות שהכי משפיעות על התוצאה. אפשר לשנות את תנאי היזם גם אחר כך.',
   };
 
@@ -95,6 +106,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
     { step: 'capital', label: 'כסף פנוי', value: answers.capital },
     { step: 'repayment', label: 'החזר חודשי', value: answers.repayment },
     { step: 'goal', label: 'מה חשוב לי', value: answers.goal },
+    { step: 'tax', label: 'מסים', value: answers.tax },
     { step: 'terms', label: 'תנאים מול היזם', value: answers.terms },
   ];
 
@@ -112,7 +124,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
           <div className="welcome">
             <WelcomeScene />
             <p>
-              בעזרת 4 שאלות קצרות נבדוק את כל הדרכים לממש את הזכויות שלכם במתחם 13 — מכירה, קומבינציה, שירותי בנייה
+              בעזרת 5 שאלות קצרות נבדוק את כל הדרכים לממש את הזכויות שלכם במתחם 13 — מכירה, קומבינציה, שירותי בנייה
               ושילובים ביניהם — ונמליץ על המסלול שמתאים ליכולת הכלכלית שלכם.
             </p>
             <ol className="how-it-works" aria-label="איך זה עובד">
@@ -124,7 +136,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
               <li>
                 <span className="how-n" aria-hidden="true">2</span>
                 <strong>היכולת שלכם</strong>
-                <span>כסף פנוי, החזר חודשי ומה חשוב לכם</span>
+                <span>כסף פנוי, החזר חודשי, מה חשוב לכם והמסים</span>
               </li>
               <li>
                 <span className="how-n" aria-hidden="true">3</span>
@@ -167,6 +179,9 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
             <GoalPreview engine={engine} />
           </>
         )}
+        {step === 'tax' && (
+          <TaxFields engine={engine} soleChosen={soleChosen} onSoleChosen={() => setSoleChosen(true)} basisUnknown={basisUnknown} onBasisUnknown={setBasisUnknown} />
+        )}
         {step === 'terms' && (
           <>
             <AssumptionBoard />
@@ -182,7 +197,6 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
         {step === 'summary' && (
           <>
             <SummaryTiles engine={engine} rows={rows} valid={valid} onGo={go} />
-            <BasisField engine={engine} />
             <OfferFields engine={engine} />
             <label className="ack">
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />

@@ -64,6 +64,11 @@ await page.keyboard.press('Enter');
 if (await tabTo('input[type=radio]', 'a goal')) await page.keyboard.press('Space');
 await tabTo(submit, 'next (goal)');
 await page.keyboard.press('Enter');
+// Tax step by keyboard: the only-home answer and "don't know" for the purchase price.
+if (await tabTo('input[type=radio]', 'the only-home answer')) await page.keyboard.press('Space');
+if (await tabTo('.chip-row button', 'the "don\'t know" purchase price')) await page.keyboard.press('Enter');
+await tabTo(submit, 'next (tax)');
+await page.keyboard.press('Enter');
 if (await tabTo('.ack input', 'the acknowledgement')) await page.keyboard.press('Space');
 await tabTo(submit, 'next (terms)');
 await page.keyboard.press('Enter');

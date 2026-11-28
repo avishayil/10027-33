@@ -1,3 +1,4 @@
+import { levyPerRight } from '../../src/domain/taxation';
 /**
  * Iteration-4 fixtures (review of de1e4d7). Expected values computed independently in the test.
  * Levy = allocation-table proxy, not an assessment.
@@ -215,11 +216,12 @@ describe('regression: no cash, ₪5K/month, owns another property (reported scen
 });
 
 describe('selling the fractional share is a disposal of retained property', () => {
-  it('pool / buy-back tax is on the gain over the services value already taxed — not on the gross amount', () => {
+  it('pool / buy-back tax is on the gain over its cost (the services value already taxed + the levy on the land kept) — not on the gross amount', () => {
     const d = analyzeProfile(profile({ availableCapital: 1_000_000, maxMonthlyRepayment: 10000 }), TERMS, C);
     const r = d.results.find((x) => x.id === 'S02P')!;
     const e = 2.25 * 0.35;
-    const basis = e * 100 * 11000 * 1.175 * 1.18; // taxable services value received
+    // Taxable services value received + the levy on the land kept (per apartment-equivalent: the levy per right).
+    const basis = e * (100 * 11000 * 1.175 * 1.18 + levyPerRight(d.rights, C));
     const amount = e * 2_500_000 * 0.98; // pool sale net of 2% costs (today's prices)
     const tax = r.ledger.find((x) => x.label.includes('הפיצוי'))!.amount;
     expect(tax).toBeCloseTo(0.25 * (amount - basis), 2);

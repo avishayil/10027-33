@@ -32,6 +32,7 @@ const STEP_META: { step: WizardStep; label: string; icon: Icon }[] = [
   { step: 'capital', label: 'כסף פנוי', icon: PiggyBank },
   { step: 'repayment', label: 'החזר חודשי', icon: Bank },
   { step: 'goal', label: 'מה חשוב', icon: Target },
+  { step: 'tax', label: 'מסים', icon: Receipt },
   { step: 'terms', label: 'תנאים', icon: Handshake },
   { step: 'summary', label: 'סיכום', icon: ListChecks },
 ];

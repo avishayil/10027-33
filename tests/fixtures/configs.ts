@@ -12,7 +12,14 @@ import type { ProjectConfig as PC } from '../../src/domain/types';
  * The simulation entitlement basis (2.25 rights per 167 m², iterations 1–9). Golden and numeric fixtures that were
  * reconciled on it stay pinned to it; the product default is the official allocation-table share (iteration 10).
  */
-export const C_SIM: PC = { ...PROJECT_CONFIG, rights: { ...PROJECT_CONFIG.rights, entitlementBasis: 'simulation' } };
+export const C_SIM: PC = {
+  ...PROJECT_CONFIG,
+  rights: { ...PROJECT_CONFIG.rights, entitlementBasis: 'simulation' },
+  // Reconciled on the mixed headline arrangement (the product default until rc.4; since rc.5 the base is gross).
+  commercial: { ...PROJECT_CONFIG.commercial, taxArrangement: 'mixed' },
+};
+/** The product configuration with the mixed arrangement (for tests written against the pre-rc.5 headline). */
+export const C_MIXED: PC = { ...PROJECT_CONFIG, commercial: { ...PROJECT_CONFIG.commercial, taxArrangement: 'mixed' } };
 const C = C_SIM;
 import type { ProjectConfig, TaxArrangement } from '../../src/domain/types';
 

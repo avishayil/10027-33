@@ -625,4 +625,16 @@ Owner decisions this iteration: the entitlement is the official allocation share
      icon. The route table shows each route's kind and risk meter; the allocation section shows the lot's building;
      the scenarios section shows the project's dates and what is at stake if the plan is not approved or the
      developer fails (protected vs not); cash and debt mark approval and delivery.
+166. **The base assumption is always a gross deal** (owner decision, rc.5): levy, capital-gains tax and services VAT on
+     the owner — the most careful assumption for the owner. The wizard no longer asks what the developer pays; the
+     advanced view explores mixed / net for the session; saved answers never override it. Supersedes the "mixed"
+     headline (#86-era). Tests reconciled on the mixed headline pin it explicitly (`C_SIM`, `C_MIXED`).
+167. **Capital-gains tax on the real gain** (owner decision): the purchase price is indexed to the consumer price index
+     (from the middle of the purchase year; CBS series, retrieved 2026-11-28) and the betterment levy is deducted; the
+     inflationary amount is exempt, before 1994 taxed at 10%. The levy on the land kept in a combination and its
+     indexed price share are the cost of the apartment entitlement, deducted when the fraction is sold (it was not
+     before). Linear split before 2001, inheritance and exemptions are not modelled — stated in the wizard.
+168. **The tax questions are a wizard step, required** (owner decision): whether the apartment will be the only home
+     (four answers, "not sure" included) and the purchase price with its year — or "don't know / inherited". Skipping
+     is blocked; "don't know" is an answer. The indexed price is shown as soon as both are entered.
 

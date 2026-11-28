@@ -9,6 +9,9 @@ import { GOAL_LABELS } from '../../optimizer/explain';
 import { formatCurrency, formatNumber } from '../../utils/format';
 import { CombinationPicture, LandToRights, QuoteStack, WhoPaysTaxes } from './WizardVisuals';
 import { GOAL_ICONS } from '../charts/icons';
+import { CPI_FIRST_YEAR, cpiFactor } from '../../data/cpi';
+import { IconStat } from '../charts/Pictogram';
+import { Receipt } from '@phosphor-icons/react';
 
 /**
  * The three questions a landowner actually asks: what pays best, do I end up with an apartment, can I avoid debt.
@@ -317,7 +320,7 @@ function RangeField({
 }
 
 export const OFFER_INCLUDES: Record<TaxArrangement, string> = {
-  gross: 'כלום (ברוטו)',
+  gross: 'כלום — כל המסים עליכם (ברוטו)',
   mixed: 'רק את היטל ההשבחה (מעורבת)',
   net: 'הכול: היטל, מס שבח ומע״מ (נטו)',
 };
@@ -337,7 +340,8 @@ function equivalenceHint(engine: DecisionEngine): string | null {
   return `יזם שלוקח על עצמו יותר מסים מציע אחוז נמוך יותר. לפי המודל הכלכלי (אותו רווח ליזם) ההצעה הזו שקולה ל${list}.`;
 }
 
-export function TermsFields({ engine }: { engine: DecisionEngine }) {
+/** The terms sliders. The tax arrangement is fixed to a gross deal in the wizard; the advanced view can explore others. */
+export function TermsFields({ engine, showArrangement = false }: { engine: DecisionEngine; showArrangement?: boolean }) {
   const { inputs: i, result } = engine;
   const c = PROJECT_CONFIG.commercial;
   const R = result?.rights.apartmentEquivalents ?? 0;
@@ -365,20 +369,30 @@ export function TermsFields({ engine }: { engine: DecisionEngine }) {
             .map((a) => ({ label: `שקול ב${ARRANGEMENT_SHORT[a.arrangement]}`, pct: a.combinationPct! }))}
         />
       )}
-      <div className="field">
-        <label htmlFor={arrId}>מה היזם משלם באחוז הזה?</label>
-        <select id={arrId} value={i.taxArrangement} onChange={(e) => i.setTaxArrangement(e.target.value as TaxArrangement)}>
-          {(['gross', 'mixed', 'net'] as TaxArrangement[]).map((a) => (
-            <option key={a} value={a}>
-              {OFFER_INCLUDES[a]}
-            </option>
-          ))}
-        </select>
-        <p className="field-hint">
-          {OWNER_PAYS[i.taxArrangement]} לא בטוחים? השאירו ״מעורבת״. {eq}
-        </p>
-        <WhoPaysTaxes arrangement={i.taxArrangement} />
-      </div>
+      {showArrangement ? (
+        <div className="field">
+          <label htmlFor={arrId}>מה היזם משלם באחוז הזה? (לבדיקה — ההנחה הבסיסית היא עסקת ברוטו)</label>
+          <select id={arrId} value={i.taxArrangement} onChange={(e) => i.setTaxArrangement(e.target.value as TaxArrangement)}>
+            {(['gross', 'mixed', 'net'] as TaxArrangement[]).map((a) => (
+              <option key={a} value={a}>
+                {OFFER_INCLUDES[a]}
+              </option>
+            ))}
+          </select>
+          <p className="field-hint">
+            {OWNER_PAYS[i.taxArrangement]} {eq}
+          </p>
+          <WhoPaysTaxes arrangement={i.taxArrangement} />
+        </div>
+      ) : (
+        <div className="field">
+          <p className="field-label">ההנחה: עסקת ברוטו</p>
+          <p className="field-hint">
+            היטל ההשבחה, מס השבח והמע״מ על שירותי הבנייה — עליכם. אם היזם יציע לשאת בחלק מהמסים, אפשר לבדוק את ההצעה בתצוגה המתקדמת. {eq}
+          </p>
+          <WhoPaysTaxes arrangement={i.taxArrangement} />
+        </div>
+      )}
       <RangeField
         label="רווח יזמי בשירותי בנייה"
         hint="התוספת שהיזם גובה מעל עלות הבנייה כשאתם משלמים על הבנייה בעצמכם. הנחה — לא הצעה מאושרת."
@@ -393,29 +407,118 @@ export function TermsFields({ engine }: { engine: DecisionEngine }) {
   );
 }
 
-export function BasisField({ engine, open = false }: { engine: DecisionEngine; open?: boolean }) {
+const SOLE_HOME_OPTIONS: { v: 'yes' | 'no' | 'replacement' | 'unknown'; label: string; hint: string }[] = [
+  { v: 'yes', label: 'כן, דירה יחידה', hint: 'אין לכם דירה אחרת' },
+  { v: 'no', label: 'לא, יש לנו דירה נוספת', hint: 'הדירה החדשה תהיה דירה נוספת' },
+  { v: 'replacement', label: 'היא תחליף את הדירה הנוכחית', hint: 'נמכור את הדירה הקיימת' },
+  { v: 'unknown', label: 'עוד לא יודעים', hint: 'נחשב בזהירות' },
+];
+
+/**
+ * The tax questions (a wizard step, rc.5): whether the apartment will be the only home (purchase tax and mortgage
+ * limits), what the land cost and when (capital-gains tax on the real gain — the price indexed to the consumer price
+ * index, less the betterment levy). "Don't know" is an answer; skipping is not.
+ */
+export function TaxFields({
+  engine,
+  soleChosen,
+  onSoleChosen,
+  basisUnknown,
+  onBasisUnknown,
+}: {
+  engine: DecisionEngine;
+  soleChosen: boolean;
+  onSoleChosen: () => void;
+  basisUnknown: boolean;
+  onBasisUnknown: (unknown: boolean) => void;
+}) {
   const { inputs: i, errors } = engine;
-  const id = useId();
-  const homeId = useId();
+  const ids = { basis: useId(), year: useId(), yearErr: useId(), hint: useId() };
+  const basis = Number(i.basisText.replace(/[^\d]/g, ''));
+  const year = Number(i.acquisitionYearText);
+  const indexed = basis > 0 && Number.isInteger(year) && year >= CPI_FIRST_YEAR ? basis * cpiFactor(year) : null;
   return (
-    <details className="optional-inputs" open={open}>
-      <summary>פרטים נוספים שמשפרים את אומדן המסים (לא חובה)</summary>
+    <div className="fields">
+      <fieldset className="goal-list sole-home">
+        <legend className="field-label">אם תקבלו דירה — האם היא תהיה הדירה היחידה שלכם?</legend>
+        {SOLE_HOME_OPTIONS.map((o) => (
+          <label key={o.v} className={`goal-option ${soleChosen && i.soleHome === o.v ? 'active' : ''}`}>
+            <input
+              type="radio"
+              name="sole-home"
+              checked={soleChosen && i.soleHome === o.v}
+              onChange={() => {
+                i.setSoleHome(o.v);
+                onSoleChosen();
+              }}
+            />
+            <span>
+              <strong>{o.label}</strong>
+              <span className="goal-hint">{o.hint}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <p className="field-hint">משפיע על מס הרכישה אם תשלמו ליזם על השלמה לדירה שלמה (0% לדירה יחידה, עד כ-8% לנוספת), ועל שיעור המימון שבנק יאשר.</p>
       <div className="field">
-        <label htmlFor={homeId}>אם תקבלו דירה — האם היא תהיה הדירה היחידה שלכם?</label>
-        <select id={homeId} value={i.soleHome} onChange={(e) => i.setSoleHome(e.target.value as 'unknown' | 'yes' | 'no' | 'replacement')}>
-          <option value="unknown">לא יודע/ת</option>
-          <option value="yes">כן, דירה יחידה</option>
-          <option value="no">לא, יש לנו דירה נוספת</option>
-          <option value="replacement">היא תחליף את הדירה הנוכחית (נמכור אותה)</option>
-        </select>
+        <label htmlFor={ids.basis}>כמה שילמתם על הקרקע כשנרכשה (₪, סה״כ)?</label>
+        <MoneyInput
+          id={ids.basis}
+          value={basisUnknown ? '' : i.basisText}
+          onChange={(v) => {
+            onBasisUnknown(false);
+            i.setBasisText(v);
+          }}
+          placeholder="למשל 150,000"
+          invalid={!!errors.basis}
+          describedBy={ids.hint}
+        />
       </div>
-      <p className="field-hint">משפיע על מס הרכישה אם תשלמו ליזם על השלמה לדירה שלמה (0% לדירה יחידה, עד כ-8% לנוספת).</p>
-      <div className="field">
-        <label htmlFor={id}>כמה שולם על הקרקע כשנרכשה (₪, סה״כ)?</label>
-        <MoneyInput id={id} value={i.basisText} onChange={i.setBasisText} placeholder="ריק = לא ידוע" invalid={!!errors.basis} />
+      <div className="chip-row" role="group" aria-label="תשובות אחרות">
+        <button
+          type="button"
+          aria-pressed={basisUnknown}
+          className={`btn-chip ${basisUnknown ? 'active' : ''}`}
+          onClick={() => {
+            onBasisUnknown(true);
+            i.setBasisText('');
+            i.setAcquisitionYearText('');
+          }}
+        >
+          לא יודעים / ירושה
+        </button>
       </div>
-      <p className="field-hint">בלי הנתון הזה מס השבח מחושב בתרחיש של עלות רכישה אפס — תרחיש לבדיקה, לא חישוב מס ולא בהכרח המקרה הגרוע.</p>
-    </details>
+      {!basisUnknown && i.basisText !== '' && (
+        <div className="field">
+          <label htmlFor={ids.year}>באיזו שנה נרכשה?</label>
+          <input
+            id={ids.year}
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="למשל 2005"
+            value={i.acquisitionYearText}
+            onChange={(e) => i.setAcquisitionYearText(e.target.value.replace(/[^\d]/g, '').slice(0, 4))}
+            aria-invalid={!!errors.acquisitionYear || undefined}
+            aria-describedby={errors.acquisitionYear ? ids.yearErr : undefined}
+          />
+          {errors.acquisitionYear && (
+            <p className="field-error" id={ids.yearErr} role="alert">
+              {errors.acquisitionYear}
+            </p>
+          )}
+        </div>
+      )}
+      {indexed !== null && (
+        <div className="icon-stats">
+          <IconStat icon={Receipt} tone="owner" label="מחיר הרכישה במחירי היום (צמוד למדד)" value={formatCurrency(Math.round(indexed / 1000) * 1000)} sub={`פי ${formatNumber(indexed / basis, 2)} מאז ${year}`} />
+        </div>
+      )}
+      <p className="field-hint" id={ids.hint}>
+        מס השבח מחושב על <strong>הרווח הריאלי</strong>: התמורה, פחות היטל ההשבחה וההוצאות, ופחות מחיר הרכישה צמוד למדד המחירים לצרכן (הסכום
+        האינפלציוני אינו חייב במס; עד 1993 — 10%). בלי מחיר רכישה מוצג טווח, והמספרים לפי תרחיש של מחיר אפס. אומדן — לא חישוב של יועץ מס (למשל
+        חישוב ליניארי לרכישה לפני 2001, ירושה, או פטורים).
+      </p>
+    </div>
   );
 }
 
@@ -472,5 +575,9 @@ export function describeAnswers(engine: DecisionEngine) {
             : `עד ${formatCurrency(Number(i.repaymentText))} בחודש`,
     goal: GOAL_LABELS[i.goal],
     terms: `קומבינציה ${pct(i.combinationPct)} (${ARRANGEMENT_SHORT[i.taxArrangement]}) · רווח יזמי ${pct(i.developerMarkup)}`,
+    tax: [
+      { yes: 'דירה יחידה', no: 'דירה נוספת', replacement: 'תחליף את הדירה הנוכחית', unknown: 'דירה יחידה: לא ידוע' }[i.soleHome],
+      i.basisText === '' ? 'מחיר רכישה: לא ידוע' : `נרכשה ב-${money(i.basisText)}${i.acquisitionYearText ? ` (${i.acquisitionYearText})` : ''}`,
+    ].join(' · '),
   };
 }

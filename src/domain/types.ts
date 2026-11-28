@@ -60,6 +60,8 @@ export interface UserProfile {
   lotId?: string;
   /** Total historical acquisition cost of the whole holding (₪). null/undefined = unknown. */
   acquisitionBasis?: number | null;
+  /** Year the land was bought (for indexing the purchase price — the real gain). Null/absent = unknown. */
+  acquisitionYear?: number | null;
   liquidityDeadlineYears?: number;
   /** Would a completed apartment be the household's only home? null/undefined = unknown (adaptive follow-up). */
   soleHome?: boolean | null;

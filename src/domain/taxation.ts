@@ -2,6 +2,7 @@
  * Conservative tax reserves — never an individual assessment.
  * Capital gains are always estimated on the taxable gain, never on gross proceeds.
  */
+import { cpiFactor, cpiFactorTo1993 } from '../data/cpi';
 import type { ProjectConfig, RightsInfo, UserProfile } from './types';
 
 export interface TaxReserve {
@@ -21,10 +22,23 @@ export function levyPerRight(info: RightsInfo, config: ProjectConfig): number {
   return (info.bettermentLevy * config.taxation.bettermentLevyFactor) / info.apartmentEquivalents;
 }
 
+/** The purchase price in today's shekels (indexed to the consumer price index) when the purchase year is known. */
+export function indexedBasis(basis: number, profile: UserProfile): number {
+  return typeof profile.acquisitionYear === 'number' ? basis * cpiFactor(profile.acquisitionYear) : basis;
+}
+
+/** The inflationary amount accrued before 1994 on the purchase price — taxed at 10% (after 1993 it is exempt). */
+export function pre1994Inflation(basis: number, profile: UserProfile): number {
+  return typeof profile.acquisitionYear === 'number' ? basis * (cpiFactorTo1993(profile.acquisitionYear) - 1) : 0;
+}
+
+export const PRE_1994_INFLATION_RATE = 0.1;
+
 /**
- * Capital-gains reserve on disposing of `rightsPortion` apartment-equivalents of land.
- * gain = consideration − deductible costs − deductible levy − acquisition basis share.
- * Unknown basis → range: high assumes zero basis, low assumes the table's incoming value.
+ * Capital-gains reserve on disposing of `rightsPortion` apartment-equivalents of land, on the real gain:
+ * gain = consideration − deductible costs − betterment levy − (purchase price share × consumer price index).
+ * The inflationary amount is not taxed (before 1994 at 10%). Unknown purchase price → range: high assumes zero
+ * basis, low assumes the table's incoming value. Without a purchase year the price is not indexed (a higher tax).
  */
 export function capitalGainsReserve(args: {
   consideration: number;
@@ -38,14 +52,15 @@ export function capitalGainsReserve(args: {
   const { consideration, deductibleCosts, deductibleLevy, rightsPortion, info, profile, config } = args;
   const rate = config.taxation.indicativeCapitalGainsRate;
   const share = info.apartmentEquivalents > 0 ? rightsPortion / info.apartmentEquivalents : 0;
-  const taxFor = (basis: number) =>
-    Math.max(0, consideration - deductibleCosts - deductibleLevy - basis * share) * rate;
+  const taxFor = (basis: number, real: number, pre: number) =>
+    Math.max(0, consideration - deductibleCosts - deductibleLevy - real * share) * rate + (basis > 0 ? pre * share * PRE_1994_INFLATION_RATE : 0);
   if (hasKnownBasis(profile)) {
-    const t = taxFor(profile.acquisitionBasis as number);
+    const b = profile.acquisitionBasis as number;
+    const t = taxFor(b, indexedBasis(b, profile), pre1994Inflation(b, profile));
     return { used: t, low: t, high: t };
   }
-  const high = taxFor(0);
-  const low = taxFor(info.table.incomingValue);
+  const high = taxFor(0, 0, 0);
+  const low = taxFor(info.table.incomingValue, info.table.incomingValue, 0);
   return { used: high, low, high };
 }
 

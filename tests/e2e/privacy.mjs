@@ -55,6 +55,15 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
   await page.getByText('לסיים עם דירה שלמה').click();
   await shot('w4-goal');
   await next();
+  // The tax step is required: skipping it is blocked; "don't know" is an answer.
+  await next();
+  if (!(await page.locator('.wizard .field-error').isVisible())) failures.push(`${viewport.width}px: unanswered tax step was not blocked`);
+  await page.getByText('כן, דירה יחידה').click();
+  await page.getByLabel('כמה שילמתם על הקרקע כשנרכשה (₪, סה״כ)?').fill('150000');
+  await page.getByLabel('באיזו שנה נרכשה?').fill('2005');
+  if (!(await page.getByText('מחיר הרכישה במחירי היום (צמוד למדד)').isVisible())) failures.push(`${viewport.width}px: indexed purchase price not shown`);
+  await shot('w4b-tax');
+  await next();
   await page.locator('.ack input').check();
   await page.getByLabel('אחוז קומבינציה').fill('0.4');
   await shot('w5-terms');

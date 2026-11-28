@@ -17,7 +17,7 @@ import {
   permitMonth as permitMonthOf,
 } from './construction';
 import { developerPart, developerTaxPart, termsFor } from './arrangements';
-import { capitalGainsReserve, levyPerRight, netMonthlyRentPerApartment } from './taxation';
+import { capitalGainsReserve, indexedBasis, levyPerRight, netMonthlyRentPerApartment } from './taxation';
 import type {
   CashEvent,
   Candidate,
@@ -230,9 +230,12 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
         const services = received * constructionServiceTaxValuePerApartment(config);
         combinationReceived += received;
         // Retained-land basis share is unknown unless the user gave it (then pro rata on the rights kept).
-        const knownBasis = typeof profile.acquisitionBasis === 'number' ? profile.acquisitionBasis : 0;
-        combinationBasis += services + (info.apartmentEquivalents > 0 ? (knownBasis * leg.rights * terms.combinationPct) / info.apartmentEquivalents : 0);
+        const knownBasis = typeof profile.acquisitionBasis === 'number' ? indexedBasis(profile.acquisitionBasis, profile) : 0;
         const levy = leg.rights * levyUnit;
+        // The part kept (c) carries its share of the indexed purchase price and of the levy into the apartment
+        // entitlement's cost — deducted when it (e.g. the fraction) is later sold.
+        combinationBasis +=
+          services + (info.apartmentEquivalents > 0 ? (knownBasis * leg.rights * terms.combinationPct) / info.apartmentEquivalents : 0) + levy * terms.combinationPct;
         const developerPaidLevy = levyEntries(permit, levy, leg.rights, 'היטל השבחה — עליכם');
         // VAT on the services: a private owner cannot reclaim it. When the owner pays it, the land's consideration is
         // the services ex VAT (the owner is not taxed on VAT it paid itself — to be confirmed by a tax adviser).

@@ -13,6 +13,7 @@ import { parseParcelFraction } from '../utils/simulationMath';
 import { PARCEL } from '../data/parcel33';
 import { MAX_AMOUNT, MAX_MONTHLY, maxAreaInLot, validateInputs } from '../domain/validation';
 import type { SavedInputs } from './storage';
+import { CPI_FIRST_YEAR } from '../data/cpi';
 
 export type AreaMode = 'sqm' | 'fraction';
 export type RepaymentMode = 'amount' | 'none' | 'unknown';
@@ -103,10 +104,12 @@ export function useDecisionEngine(saved: SavedInputs | null = null) {
   const [combinationPct, setCombinationPct] = useState(saved ? clampTo(saved.combinationPct, c.combination) : c.combination.default);
   const [developerMarkup, setDeveloperMarkup] = useState(saved ? clampTo(saved.developerMarkup, c.developerMarkup) : c.developerMarkup.default);
   const [basisText, setBasisText] = useState(saved?.basisText ?? '');
+  const [acquisitionYearText, setAcquisitionYearText] = useState(saved?.acquisitionYearText ?? '');
   const [deadlineYears, setDeadlineYears] = useState(saved?.deadlineYears ?? PROJECT_CONFIG.analysis.liquidityDeadlineYears);
   const [soleHome, setSoleHome] = useState<'unknown' | 'yes' | 'no' | 'replacement'>(saved?.soleHome ?? 'unknown');
-  // What the offer at the combination % includes — the headline arrangement; the others are derived from it.
-  const [taxArrangement, setTaxArrangement] = useState<TaxArrangement>(saved?.taxArrangement ?? c.taxArrangement);
+  // What the offer at the combination % includes. The base assumption is always a gross deal (all taxes on the owner);
+  // the advanced view can explore others for the session, and a saved answer never overrides it.
+  const [taxArrangement, setTaxArrangement] = useState<TaxArrangement>(c.taxArrangement);
   // Optional actual-offer terms and borrowing on another property.
   const [levyCapText, setLevyCapText] = useState(saved?.levyCapText ?? '');
   const [developerPaysInterest, setDeveloperPaysInterest] = useState(saved?.developerPaysInterest ?? false);
@@ -129,6 +132,9 @@ export function useDecisionEngine(saved: SavedInputs | null = null) {
   const capital = parseAmount(capitalText);
   const repaymentAmount = parseAmount(repaymentText);
   const basis = parseAmount(basisText);
+  const yearNow = Number(PROJECT_CONFIG.analysis.valuationDate.slice(0, 4));
+  const yearN = acquisitionYearText.trim() === '' ? null : Number(acquisitionYearText.trim());
+  const acquisitionYear = yearN !== null && Number.isInteger(yearN) && yearN >= CPI_FIRST_YEAR && yearN <= yearNow ? yearN : null;
   const levyCap = parseAmount(levyCapText);
   const otherPropertyLimit = parseAmount(otherPropertyLimitText);
 
@@ -149,6 +155,14 @@ export function useDecisionEngine(saved: SavedInputs | null = null) {
     capital: amountError(capital),
     repayment: repaymentMode === 'amount' ? amountError(repaymentAmount, MAX_MONTHLY) : null,
     basis: amountError(basis),
+    acquisitionYear:
+      yearN === null
+        ? null
+        : !Number.isInteger(yearN) || yearN > yearNow
+          ? `הזינו שנה בין ${CPI_FIRST_YEAR} ל-${yearNow}.`
+          : yearN < CPI_FIRST_YEAR
+            ? `לפני ${CPI_FIRST_YEAR} — ההצמדה למדד דורשת חישוב של יועץ מס; נחשב בלי הצמדה.`
+            : null,
     levyCap: amountError(levyCap),
     otherPropertyLimit: amountError(otherPropertyLimit),
   };
@@ -166,6 +180,7 @@ export function useDecisionEngine(saved: SavedInputs | null = null) {
           goal,
           lotId: lotId || undefined,
           acquisitionBasis: basis === null || Number.isNaN(basis) ? null : basis,
+          acquisitionYear,
           liquidityDeadlineYears: deadlineYears,
           // A replacement home (the current one will be sold) counts as the sole home, with a 70% mortgage limit.
           soleHome: soleHome === 'unknown' ? null : soleHome === 'yes' || soleHome === 'replacement',
@@ -198,7 +213,7 @@ export function useDecisionEngine(saved: SavedInputs | null = null) {
   const values: SavedInputs = {
     version: 1,
     areaMode, areaText, fractionText, lotId, capitalText, repaymentMode, repaymentText,
-    goal, combinationPct, developerMarkup, basisText, deadlineYears, soleHome, taxArrangement,
+    goal, combinationPct, developerMarkup, basisText, acquisitionYearText, deadlineYears, soleHome, taxArrangement,
     levyCapText, developerPaysInterest, otherPropertyLimitText,
   };
 
@@ -208,7 +223,7 @@ export function useDecisionEngine(saved: SavedInputs | null = null) {
       areaMode, setAreaMode, areaText, setAreaText, fractionText, setFractionText,
       lotId, setLotId, capitalText, setCapitalText, repaymentMode, setRepaymentMode,
       repaymentText, setRepaymentText, goal, setGoal, combinationPct, setCombinationPct,
-      developerMarkup, setDeveloperMarkup, basisText, setBasisText, deadlineYears, setDeadlineYears,
+      developerMarkup, setDeveloperMarkup, basisText, setBasisText, acquisitionYearText, setAcquisitionYearText, deadlineYears, setDeadlineYears,
       soleHome, setSoleHome, taxArrangement, setTaxArrangement,
       levyCapText, setLevyCapText, developerPaysInterest, setDeveloperPaysInterest,
       otherPropertyLimitText, setOtherPropertyLimitText,

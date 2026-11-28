@@ -6,7 +6,8 @@
  *    minus the taxes the owner pays, each carried to delivery at the tax-loan rate (what is still worth accepting).
  */
 import { describe, expect, it } from 'vitest';
-import { PROJECT_CONFIG as C } from '../../src/data/config';
+// Written against the mixed headline arrangement (the default until rc.5).
+import { C_MIXED as C } from '../fixtures/configs';
 import { calculateRights } from '../../src/domain/rights';
 import { developerEquivalentPct, ownerBreakEvenPct, ownerCombinationValue } from '../../src/optimizer/arrangementEquivalence';
 import { withArrangement } from '../../src/domain/arrangements';

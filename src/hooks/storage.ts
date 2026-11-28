@@ -23,10 +23,12 @@ export interface SavedInputs {
   combinationPct: number;
   developerMarkup: number;
   basisText: string;
+  /** Year the land was bought (rc.5). Older saves: ''. */
+  acquisitionYearText?: string;
   deadlineYears: number;
   /** Added in iteration 3; older saved answers without it are migrated to 'unknown'. */
   soleHome?: 'unknown' | 'yes' | 'no' | 'replacement';
-  /** What the developer pays at the offered combination %. Older saves without it load as 'mixed'. */
+  /** Kept for older saves; the base assumption is always a gross deal and a saved value is not applied. */
   taxArrangement?: TaxArrangement;
   /** Optional actual-offer terms and borrowing on another property (iteration 6). Older saves: empty / false. */
   levyCapText?: string;
@@ -51,6 +53,7 @@ function isValid(x: unknown): x is SavedInputs {
     (o.soleHome === undefined || o.soleHome === 'unknown' || o.soleHome === 'yes' || o.soleHome === 'no' || o.soleHome === 'replacement') &&
     (o.taxArrangement === undefined || o.taxArrangement === 'gross' || o.taxArrangement === 'mixed' || o.taxArrangement === 'net') &&
     (o.levyCapText === undefined || typeof o.levyCapText === 'string') &&
+    (o.acquisitionYearText === undefined || typeof o.acquisitionYearText === 'string') &&
     (o.otherPropertyLimitText === undefined || typeof o.otherPropertyLimitText === 'string') &&
     (o.developerPaysInterest === undefined || typeof o.developerPaysInterest === 'boolean')
   );
@@ -66,7 +69,7 @@ export function loadInputs(): SavedInputs | null {
     const goal: Goal = parsed.goal;
     // A saved lot the current tables no longer have is dropped (the default lot is then assumed and flagged).
     const lotId = PROJECT_CONFIG.rights.lotIds.includes(parsed.lotId) ? parsed.lotId : '';
-    return { soleHome: 'unknown', taxArrangement: 'mixed', levyCapText: '', developerPaysInterest: false, otherPropertyLimitText: '', ...parsed, goal, lotId };
+    return { soleHome: 'unknown', levyCapText: '', developerPaysInterest: false, otherPropertyLimitText: '', acquisitionYearText: '', ...parsed, taxArrangement: 'gross', goal, lotId };
   } catch {
     return null;
   }

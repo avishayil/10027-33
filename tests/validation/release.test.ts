@@ -5,7 +5,8 @@
  */
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { PROJECT_CONFIG as C } from '../../src/data/config';
+// Written against the mixed headline arrangement (the default until rc.5).
+import { C_MIXED as C } from '../fixtures/configs';
 import { applyScenario, SCENARIO_IDS } from '../../src/data/scenarios';
 import { getLot } from '../../src/data/parcel33';
 import { ARRANGEMENT_PAYERS } from '../../src/domain/arrangements';

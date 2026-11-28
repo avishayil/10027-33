@@ -4,7 +4,8 @@
  * combination for owners whose combination already yields a whole apartment (~3 rights).
  */
 import { describe, expect, it } from 'vitest';
-import { PROJECT_CONFIG as C } from '../../src/data/config';
+// Written against the mixed headline arrangement (the default until rc.5).
+import { C_MIXED as C } from '../fixtures/configs';
 import { policyBlock, serviceApartments } from '../../src/domain/policy';
 import { analyzeProfile } from '../../src/optimizer/analyze';
 import { TERMS, profile } from '../fixtures/profiles';

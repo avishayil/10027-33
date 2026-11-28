@@ -1,4 +1,4 @@
-import { Bank, LockSimple, LockSimpleOpen, MapTrifold, PiggyBank, type Icon } from '@phosphor-icons/react';
+import { Bank, LockSimple, LockSimpleOpen, MapTrifold, PiggyBank, Receipt, type Icon } from '@phosphor-icons/react';
 import { GOAL_ICONS } from '../charts/icons';
 import type { Goal } from '../../domain/types';
 import type { DecisionEngine } from '../../hooks/useDecisionEngine';
@@ -21,6 +21,7 @@ export function AnswersBar({ engine, saved, onEdit, onForget }: Props) {
     { step: 'capital', label: 'כסף פנוי', value: a.capital, icon: PiggyBank },
     { step: 'repayment', label: 'החזר חודשי', value: a.repayment, icon: Bank },
     { step: 'goal', label: 'מה חשוב לי', value: a.goal, icon: GOAL_ICONS[engine.inputs.goal] },
+    { step: 'tax', label: 'מסים', value: a.tax, icon: Receipt },
   ];
   return (
     <section className="card answers-bar no-print" aria-labelledby="answers-title">
@@ -71,7 +72,7 @@ export function TermsCard({ engine }: { engine: DecisionEngine }) {
     <section className="card terms-card no-print" aria-labelledby="terms-title">
       <h2 id="terms-title">תנאים משוערים מול היזם</h2>
       <p className="card-sub">הזיזו כדי לראות מיד איך התנאים משנים את ההמלצה.</p>
-      <TermsFields engine={engine} />
+      <TermsFields engine={engine} showArrangement />
       <AllGoals engine={engine} />
     </section>
   );

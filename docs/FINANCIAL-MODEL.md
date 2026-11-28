@@ -196,6 +196,21 @@ capital-gains reserve. Rights sold to any third party (open market, after approv
 an ordinary owner: the developer's lot delta treats them as the typical combination, and only developer-counterparty
 proceeds are the developer's land cost.
 
+## Capital-gains tax on the real gain (rc.5)
+`tax = max(0, consideration − costs − betterment levy − basis share × CPI factor) × 25% + pre-1994 inflationary amount × 10%`.
+The purchase price (asked in the wizard, with the purchase year) is indexed to the consumer price index from the middle
+of the purchase year to today (`src/data/cpi.ts`: December-to-December changes 1986–2025, 2026 to September; CBS via
+data24, cross-checked with Globes). The inflationary amount is exempt; the part accrued up to 1993 is taxed at 10%. In a
+combination only the levy share of the land sold is deducted at signing; the levy on the land kept (c) and its indexed
+price share become the cost of the apartment entitlement, deducted when it is sold (the fraction: buy-back or pool).
+Unknown price → range (zero basis / the table's incoming value). Not modelled: the linear split for land bought before
+2001, inheritance and exemptions — for a tax adviser.
+
+## Tax arrangement (rc.5)
+The base assumption is always a gross deal: levy, capital-gains tax and services VAT on the owner. The wizard does not
+ask; the advanced view can explore mixed / net for the session, and an actual offer's terms are checked in the offer
+panel. Saved answers never override the gross base.
+
 ## Intentional changes from the legacy simulator
 * No 18% “developer profit” deducted from the land price — a developer price already includes it.
 * Capital gains on the gain only, never on gross; developer-paid levy counted in consideration.

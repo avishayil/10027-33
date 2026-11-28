@@ -140,6 +140,12 @@ for (const width of [360, 390, 768, 1280]) {
   await page.waitForTimeout(500);
   await audit(page, at('goal'));
   await page.getByRole('button', { name: 'המשך' }).click();
+  await page.getByText('כן, דירה יחידה').click();
+  await page.getByLabel('כמה שילמתם על הקרקע כשנרכשה (₪, סה״כ)?').fill('150000');
+  await page.getByLabel('באיזו שנה נרכשה?').fill('2005');
+  await page.waitForTimeout(300);
+  await audit(page, at('tax'));
+  await page.getByRole('button', { name: 'המשך' }).click();
   await page.waitForTimeout(300);
   await audit(page, at('terms'));
   await popups(page, at('terms'));
