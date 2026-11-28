@@ -240,26 +240,56 @@ export function debtLabel(r: StrategyResult): string {
   return onlyTaxLoan(r) ? 'הלוואת מסים' : 'משכנתא';
 }
 
-export function riskLevel(r: StrategyResult): { level: RiskLevel; reasons: string[] } {
-  const reasons: string[] = [];
-  let points = 0;
-  if (r.mortgageRequired > 1) {
-    points += 1;
-    reasons.push(onlyTaxLoan(r) ? 'נדרשת הלוואת מסים (נפרעת במסירה)' : 'נדרשת משכנתא');
-  }
-  if (r.noApproval.unprotected > 1000) {
-    points += 1;
-    reasons.push(`אם התכנית לא תאושר — חשיפה של עד כ-${formatCompactCurrency(r.noApproval.unprotected)} (תלוי בערבויות בחוזה)`);
-  }
-  if (r.assessment.resilience === 'fragile') {
-    points += 2;
-    reasons.push('לא עומד בתרחיש שמרני (מחירים נמוכים / ריבית גבוהה / עיכוב)');
-  }
-  if (r.assessment.commercial === 'questionable') {
-    points += 1;
-    reasons.push('תלוי בתנאים שהיזם לא בטוח שיסכים להם');
-  }
-  return { level: points === 0 ? 'low' : points <= 2 ? 'medium' : 'high', reasons };
+export type RiskFactorId = 'mortgage' | 'approval' | 'scenario' | 'developer';
+export interface RiskFactor {
+  id: RiskFactorId;
+  on: boolean;
+  points: number;
+  /** Shown when the factor applies (the risk reason). */
+  text: string;
+  /** Shown when it does not. */
+  offText: string;
+}
+
+/** The four risk sources behind the risk level, each on or off (an ordinal score, not a probability). */
+export function riskFactors(r: StrategyResult): RiskFactor[] {
+  const loan = onlyTaxLoan(r);
+  return [
+    {
+      id: 'mortgage',
+      on: r.mortgageRequired > 1,
+      points: 1,
+      text: loan ? 'נדרשת הלוואת מסים (נפרעת במסירה)' : 'נדרשת משכנתא',
+      offText: 'בלי הלוואה',
+    },
+    {
+      id: 'approval',
+      on: r.noApproval.unprotected > 1000,
+      points: 1,
+      text: `אם התכנית לא תאושר — חשיפה של עד כ-${formatCompactCurrency(r.noApproval.unprotected)} (תלוי בערבויות בחוזה)`,
+      offText: 'אין חשיפה משמעותית אם התכנית לא תאושר',
+    },
+    {
+      id: 'scenario',
+      on: r.assessment.resilience === 'fragile',
+      points: 2,
+      text: 'לא עומד בתרחיש שמרני (מחירים נמוכים / ריבית גבוהה / עיכוב)',
+      offText: 'עומד בתרחיש השמרני',
+    },
+    {
+      id: 'developer',
+      on: r.assessment.commercial === 'questionable',
+      points: 1,
+      text: 'תלוי בתנאים שהיזם לא בטוח שיסכים להם',
+      offText: 'תנאים שהיזם צפוי להסכים להם',
+    },
+  ];
+}
+
+export function riskLevel(r: StrategyResult): { level: RiskLevel; reasons: string[]; points: number } {
+  const f = riskFactors(r).filter((x) => x.on);
+  const points = f.reduce((s, x) => s + x.points, 0);
+  return { level: points === 0 ? 'low' : points <= 2 ? 'medium' : 'high', reasons: f.map((x) => x.text), points };
 }
 
 const n2 = (x: number) => new Intl.NumberFormat('he-IL', { maximumFractionDigits: 2 }).format(x);

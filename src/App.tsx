@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { PROJECT_CONFIG } from './data/config';
 import { withArrangement } from './domain/arrangements';
 import { Assumptions } from './components/assumptions/Assumptions';
@@ -19,6 +19,7 @@ import { Alternatives as AlternativesRaw, Verdict as VerdictRaw } from './compon
 import { DISCLAIMER_SHORT } from './content/sourcesAndDisclaimer';
 import { MAVAT_URL } from './data/parcel33';
 import { useDecisionEngine } from './hooks/useDecisionEngine';
+import { useStackTables } from './hooks/useStackTables';
 import { clearInputs, loadInputs, saveInputs } from './hooks/storage';
 
 
@@ -52,6 +53,8 @@ const readAdvanced = () => {
 };
 
 export default function App() {
+  const contentRef = useRef<HTMLDivElement>(null);
+  useStackTables(contentRef);
   const [saved] = useState(() => loadInputs());
   const engine = useDecisionEngine(saved);
   const { result, profile, terms, values } = engine;
@@ -126,7 +129,7 @@ export default function App() {
         <p className="subtitle subtitle-small">חדרה · גוש 10027 חלקה 33</p>
       </header>
 
-      <div id="content">
+      <div id="content" ref={contentRef}>
         {view === 'wizard' ? (
           <Wizard
             key={wizardStart + String(onboarded)}
@@ -146,6 +149,7 @@ export default function App() {
                 combinationPct={(engine.analysis?.terms ?? terms).combinationPct}
                 availableCapital={(engine.analysis?.profile ?? profile).availableCapital}
                 basisKnown={typeof (engine.analysis?.profile ?? profile).acquisitionBasis === 'number'}
+                config={engine.analysis?.config ?? analysisConfig}
               />}
             <AnswersBar
               engine={engine}

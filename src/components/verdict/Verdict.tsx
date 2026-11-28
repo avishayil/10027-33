@@ -19,7 +19,7 @@ import { formatCompactCurrency, formatCurrency, formatNumber } from '../../utils
 
 const pctHalf = (x: number) => `${formatNumber(Math.round(x * 200) / 2, 1)}%`;
 import { formatRate, KNOB_LABELS, maxRateText, thresholdBound } from '../comparisons/thresholds';
-import { Tooltip } from '../Tooltip';
+import { InfoTip } from '../InfoTip';
 
 const AFF_CLASS = { fits: 'estimated_feasible', fits_with_financing: 'conditional', does_not_fit: 'infeasible', unknown: 'unknown' } as const;
 const RES_CLASS = { robust: 'estimated_feasible', fragile: 'fragile' } as const;
@@ -29,18 +29,16 @@ const COM_CLASS = { not_required: 'estimated_feasible', unverified: 'unknown', q
 export function AssessmentChips({ r, compact = false }: { r: StrategyResult; compact?: boolean }) {
   const a = r.assessment;
   const items = [
-    { title: 'יכולת כלכלית', value: AFFORDABILITY_LABELS[a.affordability], cls: AFF_CLASS[a.affordability] },
-    { title: 'עמידות לשינויים', value: RESILIENCE_LABELS[a.resilience], cls: RES_CLASS[a.resilience] },
-    { title: 'היתכנות מול היזם', value: COMMERCIAL_LABELS[a.commercial], cls: COM_CLASS[a.commercial] },
+    { title: 'יכולת כלכלית', short: 'יכולת', value: AFFORDABILITY_LABELS[a.affordability], cls: AFF_CLASS[a.affordability] },
+    { title: 'עמידות לשינויים', short: 'עמידות', value: RESILIENCE_LABELS[a.resilience], cls: RES_CLASS[a.resilience] },
+    { title: 'היתכנות מול היזם', short: 'יזם', value: COMMERCIAL_LABELS[a.commercial], cls: COM_CLASS[a.commercial] },
   ];
   return (
     <div className={compact ? 'chips chips-compact' : 'chips'}>
       {items.map((i) => (
         <span key={i.title} className="chip">
-          {!compact && <span className="chip-title">{i.title}</span>}
-          <span className={`status status-${i.cls}`} title={i.title}>
-            {i.value}
-          </span>
+          <span className={compact ? 'chip-title chip-title-short' : 'chip-title'}>{compact ? i.short : i.title}</span>
+          <span className={`status status-${i.cls}`}>{i.value}</span>
         </span>
       ))}
     </div>
@@ -49,9 +47,9 @@ export function AssessmentChips({ r, compact = false }: { r: StrategyResult; com
 
 export function StatusBadge({ r }: { r: StrategyResult }) {
   return (
-    <span className={`status status-${r.feasibility}`} title={FEASIBILITY_HINTS[r.feasibility]}>
-      {FEASIBILITY_LABELS[r.feasibility]}
-    </span>
+    <InfoTip content={FEASIBILITY_HINTS[r.feasibility]} label={`הסבר: ${FEASIBILITY_LABELS[r.feasibility]}`}>
+      <span className={`status status-${r.feasibility}`}>{FEASIBILITY_LABELS[r.feasibility]}</span>
+    </InfoTip>
   );
 }
 
@@ -74,7 +72,7 @@ export function LevyCard({ result, r }: { result: DecisionResult; r: StrategyRes
     <div className="levy-card">
       <h3>
         היטל השבחה משוער{' '}
-        <Tooltip content="אומדן לפי הפרשי השווי בטבלאות האיזון (50% מהעלייה), לא שומת היטל רשמית של הוועדה המקומית. הסכום בפועל עשוי להיות שונה. החבות החוקית היא של הבעלים גם אם היזם מתחייב לשלם." />
+        <InfoTip content="אומדן לפי הפרשי השווי בטבלאות האיזון (50% מהעלייה), לא שומת היטל רשמית של הוועדה המקומית. הסכום בפועל עשוי להיות שונה. החבות החוקית היא של הבעלים גם אם היזם מתחייב לשלם." />
       </h3>
       <p className="levy-total">
         {formatCurrency(total)}
@@ -297,7 +295,7 @@ export function Verdict({ result, goal, combinationPct, developerMarkup }: Props
         <div>
           <dt>
             מצב נטו במסירה (במחירי היום){' '}
-            <Tooltip content="שווי הדירות שתקבלו (לפי תרחיש מחיר מבוסס עסקאות השוואה) + כסף שתקבלו − כל מה שתשלמו (מסים, היטל, בנייה, השלמה) − ריבית עד המסירה. בלי עליית מחירים ובלי תשואה. לא כסף ביד." />
+            <InfoTip content="שווי הדירות שתקבלו (לפי תרחיש מחיר מבוסס עסקאות השוואה) + כסף שתקבלו − כל מה שתשלמו (מסים, היטל, בנייה, השלמה) − ריבית עד המסירה. בלי עליית מחירים ובלי תשואה. לא כסף ביד." />
           </dt>
           <dd>{formatCurrency(d.netPosition)}</dd>
         </div>
@@ -305,7 +303,7 @@ export function Verdict({ result, goal, combinationPct, developerMarkup }: Props
           <div>
             <dt>
               לפי הטבלה הרשמית — לא נספר לטובתכם{' '}
-              <Tooltip
+              <InfoTip
                 content={`היזם מוותר על ${formatRights(rec.developerLot.consideration.officialAreaSqm)} מ״ר לפי חלקכם בטבלת ההקצאה; המחשבון מזכה אתכם ב-${formatRights(rec.developerLot.consideration.standardAreaSqm)} מ״ר. ההפרש הוא מלאי שלא הוקצה לאף אחד — מוצג כאן ולא נכלל במספרים שלכם.`}
               />
             </dt>

@@ -52,6 +52,10 @@ const anim = () => ({ isAnimationActive: !reducedMotion(), animationDuration: 65
 const AXIS_TICK = { fontSize: 12, fill: '#4b5563', fontFamily: 'inherit' };
 const GRID = '#e8ecf2';
 const LABEL_W = 132;
+/** Tooltips stay inside the chart horizontally (so never off a phone screen) and above the marks. */
+const TIP_BASE = { allowEscapeViewBox: { x: false, y: true }, wrapperStyle: { zIndex: 5, maxWidth: 'min(260px, 68vw)' }, reverseDirection: { x: true } } as const;
+/** On phones the tooltip is pinned to the chart's left edge (it always fits there); elsewhere it follows the pointer. */
+const tipProps = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? { ...TIP_BASE, position: { x: 4 } } : TIP_BASE);
 const textWidth = (s: string) => 7.2 * s.length + 10;
 
 /** A figure: title, plain-language subtitle, legend chips, the chart, an optional note. */
@@ -221,6 +225,7 @@ export function BarList({ rows, max }: { rows: BarRow[]; max?: number }) {
       <YAxis type="category" dataKey="id" hide />
       {signed && <ReferenceLine x={0} stroke="#9aa4b2" strokeWidth={1.5} />}
       <Tooltip
+        {...tipProps()}
         cursor={{ fill: 'rgba(37,125,224,0.06)' }}
         content={({ active, payload }) => {
           const r = active && payload?.[0]?.payload ? (payload[0].payload as BarRow) : null;
@@ -265,6 +270,7 @@ export function SegmentedBar({ parts, tall = false, legend = true }: { parts: Pa
         <XAxis type="number" hide reversed domain={[0, total]} />
         <YAxis type="category" dataKey="k" hide />
         <Tooltip
+          {...tipProps()}
           cursor={false}
           content={({ active }) =>
             active ? <TipCard lines={shown.map((p) => ({ label: p.label, value: `${p.text} (${Math.round((p.value / total) * 100)}%)`, color: p.color }))} /> : null
@@ -370,6 +376,7 @@ export function Waterfall({ steps, total }: { steps: Step[]; total: Step }) {
       <YAxis type="category" dataKey="id" hide />
       {lo < 0 && <ReferenceLine x={0} stroke="#9aa4b2" />}
       <Tooltip
+        {...tipProps()}
         cursor={{ fill: 'rgba(37,125,224,0.06)' }}
         content={({ active, payload }) => {
           const r = active && payload?.[0]?.payload ? (payload[0].payload as (typeof rows)[number]) : null;
@@ -412,6 +419,7 @@ export function PairedBars({
       <XAxis type="number" hide reversed domain={[0, m]} />
       <YAxis type="category" dataKey="id" hide />
       <Tooltip
+        {...tipProps()}
         cursor={{ fill: 'rgba(37,125,224,0.06)' }}
         content={({ active, payload }) => {
           const r = active && payload?.[0]?.payload ? (payload[0].payload as (typeof rows)[number]) : null;
@@ -471,6 +479,7 @@ export function RangeAxis({
       <XAxis type="number" reversed domain={[min, max]} ticks={ticks} tickFormatter={format} tick={AXIS_TICK} axisLine={{ stroke: '#c3cad5' }} tickLine={false} />
       <YAxis type="category" dataKey="id" orientation="right" width={LABEL_W} axisLine={false} tickLine={false} interval={0} tick={<CategoryTick names={names} height={48} />} />
       <Tooltip
+        {...tipProps()}
         cursor={{ fill: 'rgba(37,125,224,0.06)' }}
         content={({ active, payload }) => {
           const d = active && payload?.[0]?.payload ? (payload[0].payload as (typeof data)[number]) : null;
@@ -514,6 +523,7 @@ export function DotRange({
       <XAxis type="number" dataKey="x" reversed domain={[lo - pad, hi + pad]} tickFormatter={(v: number) => format(v).replace(' ₪', '')} tick={AXIS_TICK} axisLine={{ stroke: '#c3cad5' }} tickLine={false} tickCount={4} />
       <YAxis type="category" dataKey="y" orientation="right" width={LABEL_W} axisLine={false} tickLine={false} allowDuplicatedCategory={false} interval={0} tick={<CategoryTick names={names} />} />
       <Tooltip
+        {...tipProps()}
         cursor={false}
         content={({ active, payload }) => {
           const p = active && payload?.[0]?.payload ? (payload[0].payload as { y: string; s?: number }) : null;
@@ -583,6 +593,7 @@ export function LineChart({
         <XAxis dataKey="x" tickFormatter={xLabel} tick={AXIS_TICK} axisLine={{ stroke: '#c3cad5' }} tickLine={false} minTickGap={16} />
         <YAxis tickFormatter={yFormat} tick={AXIS_TICK} axisLine={false} tickLine={false} width={64} tickCount={5} />
         <Tooltip
+          {...tipProps()}
           cursor={{ stroke: '#6b7280', strokeWidth: 1 }}
           content={({ active, payload, label }) =>
             active && payload?.length ? (

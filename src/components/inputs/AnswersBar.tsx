@@ -1,4 +1,5 @@
-import { LockSimple, LockSimpleOpen } from '@phosphor-icons/react';
+import { Bank, LockSimple, LockSimpleOpen, MapTrifold, PiggyBank, type Icon } from '@phosphor-icons/react';
+import { GOAL_ICONS } from '../charts/icons';
 import type { Goal } from '../../domain/types';
 import type { DecisionEngine } from '../../hooks/useDecisionEngine';
 import { GOAL_LABELS } from '../../optimizer/explain';
@@ -15,11 +16,11 @@ interface Props {
 /** The user's answers at a glance, each editable, plus where they are stored. */
 export function AnswersBar({ engine, saved, onEdit, onForget }: Props) {
   const a = describeAnswers(engine);
-  const items: { step: WizardStep; label: string; value: string }[] = [
-    { step: 'land', label: 'הזכויות שלי', value: a.land },
-    { step: 'capital', label: 'כסף פנוי', value: a.capital },
-    { step: 'repayment', label: 'החזר חודשי', value: a.repayment },
-    { step: 'goal', label: 'מה חשוב לי', value: a.goal },
+  const items: { step: WizardStep; label: string; value: string; icon: Icon }[] = [
+    { step: 'land', label: 'הזכויות שלי', value: a.land, icon: MapTrifold },
+    { step: 'capital', label: 'כסף פנוי', value: a.capital, icon: PiggyBank },
+    { step: 'repayment', label: 'החזר חודשי', value: a.repayment, icon: Bank },
+    { step: 'goal', label: 'מה חשוב לי', value: a.goal, icon: GOAL_ICONS[engine.inputs.goal] },
   ];
   return (
     <section className="card answers-bar no-print" aria-labelledby="answers-title">
@@ -31,8 +32,13 @@ export function AnswersBar({ engine, saved, onEdit, onForget }: Props) {
       </div>
       <dl className="answers-grid">
         {items.map((it) => (
-          <div key={it.step}>
-            <dt>{it.label}</dt>
+          <div key={it.step} className="answer-tile">
+            <dt>
+              <span className="answer-icon" aria-hidden="true">
+                <it.icon size={20} weight="duotone" />
+              </span>
+              {it.label}
+            </dt>
             <dd>
               <span>{it.value}</span>
               <button type="button" className="link-btn" onClick={() => onEdit(it.step)} aria-label={`שינוי: ${it.label}`}>

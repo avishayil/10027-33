@@ -8,7 +8,6 @@
  * exactly the same deal — never the household's best route against a generic developer baseline.
  */
 import { withArrangement } from '../domain/arrangements';
-import { simulateCashflow } from '../domain/cashflow';
 import { calculateRights } from '../domain/rights';
 import type { Candidate, CommercialTerms, ConsiderationReconciliation, Goal, InventoryClaim, PriceKnob, ProjectConfig, StrategyResult, TaxArrangement, UserProfile } from '../domain/types';
 import { facilitiesOf, facilityEvents, ledgerEvents, type BilateralEvent, type FinancingFacility, type PartyId } from '../kernel/events';
@@ -16,6 +15,7 @@ import { KERNEL_VERSION, PACK_ID, SCHEMA_VERSION } from '../kernel/version';
 import { buildResult } from './analyze';
 import type { EngineContext, PlanTransform } from './evaluate';
 import { generateStrategies } from './generate';
+import { datedFlows } from './milestones';
 import { evaluateScenarios } from './scenarios';
 
 export type ContractFunding = 'none' | 'developer_loan' | 'other_property';
@@ -136,10 +136,6 @@ export function snapshotForCandidate(
   return toSnapshot(r, peers, profile, k, base, inputHashOf(profile, k, base));
 }
 
-/** The same simulation with its dated facility flows (re-run once from its stored input when they were not kept). */
-function withFlows(sim: StrategyResult['simulation']): StrategyResult['simulation'] {
-  return sim.input.recordFlows ? sim : simulateCashflow({ ...sim.input, recordFlows: true });
-}
 
 /** The canonical input fingerprint: household inputs, the whole configuration and the contract terms. */
 export function inputHashOf(profile: UserProfile, k: ContractTerms, base: ProjectConfig): string {
@@ -232,7 +228,7 @@ function toSnapshot(r: StrategyResult, results: StrategyResult[], profile: UserP
   let events: BilateralEvent[] | null = null;
   let participants: PartyId[] | null = null;
   let facilities: FinancingFacility[] | null = null;
-  const eventsOf = () => (events ??= [...ledgerEvents(r.plan, r.candidate), ...facilityEvents(withFlows(r.simulation))]);
+  const eventsOf = () => (events ??= [...ledgerEvents(r.plan, r.candidate), ...facilityEvents(datedFlows(r.simulation))]);
   return {
     schemaVersion: SCHEMA_VERSION,
     kernelVersion: KERNEL_VERSION,
