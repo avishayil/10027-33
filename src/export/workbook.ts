@@ -16,6 +16,7 @@ import { rightsAllocation } from '../domain/rightsAllocation';
 import type { CommercialTerms, DecisionResult, LedgerEntry, ProjectConfig, StrategyResult, UserProfile } from '../domain/types';
 import { FEASIBILITY_LABELS, GOAL_LABELS, RISK_LABELS, riskLevel, strategyTitle } from '../optimizer/explain';
 import { FAMILY_LABELS, FAMILY_OF, priorityRoutes } from '../optimizer/families';
+import { giveGet } from '../optimizer/visuals';
 import { ref, writeXlsx, xrange, xref, type CellInput, type CellSpec, type ChartSpec, type Fmt, type SheetSpec } from './xlsxWriter';
 
 export interface ExportInput {
@@ -288,7 +289,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
     'מצב נטו (באפליקציה)',
     'בדיקה',
     'ערך להשוואה',
-    'כסף מכיסכם בסך הכול (הון עצמי + הלוואה)',
+    'כסף מכיסכם בסך הכול (יוצא + לשלם אחרי + ריבית)',
   ];
   Rt.add(head(...cols));
   // Rows by result object: a conditional direction is evaluated with its financing and gets its own, labelled row.
@@ -329,7 +330,7 @@ export function buildWorkbook(x: ExportInput): Uint8Array {
       eng(d.netPosition, 'money'),
       check(`T${row}-U${row}`, net - d.netPosition),
       eng(r.comparisonValue, 'money'),
-      fx(`G${row}+H${row}`, r.personalCapitalRequired + r.mortgageRequired, 'money'),
+      fx(`P${row}+R${row}+S${row}`, d.ownerCashOut + d.payablesAfterDelivery + d.interestToDelivery, 'money'),
     ]);
   }
   const firstRoute = 4;
@@ -547,7 +548,7 @@ function dashboard(a: { x: ExportInput; top: ReturnType<typeof priorityRoutes>; 
   // Four key figures (linked to the routes sheet).
   const tiles: { label: string; f: string; v: number; fmt: Fmt; sub: string }[] = [
     { label: 'דירות שלמות', f: rt(r, 'F'), v: r.metrics.wholeApartments, fmt: 'int', sub: r.plan.apartmentRooms.length ? r.plan.apartmentRooms.map((n) => `${n} חד׳`).join(' + ') : 'בסוף העסקה' },
-    { label: 'כסף מכיסכם בסך הכול', f: rt(r, 'X'), v: r.personalCapitalRequired + r.mortgageRequired, fmt: 'money', sub: `הון עצמי ${Math.round(r.personalCapitalRequired).toLocaleString('he-IL')} + הלוואה ${Math.round(r.mortgageRequired).toLocaleString('he-IL')}` },
+    { label: 'כסף מכיסכם בסך הכול', f: rt(r, 'X'), v: giveGet(r, 0, 0).giveTotal, fmt: 'money', sub: `הון עצמי ${Math.round(giveGet(r, 0, 0).give.own).toLocaleString('he-IL')} + הלוואה ${Math.round(giveGet(r, 0, 0).give.loans).toLocaleString('he-IL')}` },
     { label: 'החזר חודשי', f: rt(r, 'I'), v: r.monthlyRepayment, fmt: 'money', sub: r.monthlyRepayment > 1 ? 'על המשכנתא, אחרי המסירה' : 'אין משכנתא חודשית' },
     { label: 'מצב נטו במסירה', f: rt(r, 'U'), v: r.delivery.netPosition, fmt: 'money', sub: r.priceDependency ? 'תלוי במחיר — תרחיש' : 'מחירי היום — לא כסף ביד' },
   ];
@@ -582,9 +583,10 @@ function dashboard(a: { x: ExportInput; top: ReturnType<typeof priorityRoutes>; 
     D.put(4, row, { v: FAMILY_LABELS[p.family], fill, color: '4B5563', wrap: true, valign: 'center' });
     D.merge(4, row, 5, row);
     D.put(6, row, { f: rt(p.r, 'F'), v: p.r.metrics.wholeApartments, fmt: 'int', role: 'link', fill, align: 'center', valign: 'center' });
-    D.put(7, row, { f: rt(p.r, 'G'), v: p.r.personalCapitalRequired, fmt: 'money', role: 'link', fill, valign: 'center' });
-    D.put(8, row, { f: rt(p.r, 'H'), v: p.r.mortgageRequired, fmt: 'money', role: 'link', fill, valign: 'center' });
-    D.put(9, row, { f: rt(p.r, 'X'), v: p.r.personalCapitalRequired + p.r.mortgageRequired, fmt: 'money', role: 'link', fill, bold: true, valign: 'center' });
+    const gg = giveGet(p.r, 0, 0);
+    D.put(7, row, { f: `${rt(p.r, 'X')}-MIN(${rt(p.r, 'H')},${rt(p.r, 'X')})`, v: gg.give.own, fmt: 'money', role: 'link', fill, valign: 'center' });
+    D.put(8, row, { f: `MIN(${rt(p.r, 'H')},${rt(p.r, 'X')})`, v: gg.give.loans, fmt: 'money', role: 'link', fill, valign: 'center' });
+    D.put(9, row, { f: rt(p.r, 'X'), v: gg.giveTotal, fmt: 'money', role: 'link', fill, bold: true, valign: 'center' });
     D.put(10, row, { f: rt(p.r, 'I'), v: p.r.monthlyRepayment, fmt: 'money', role: 'link', fill, valign: 'center' });
     D.put(11, row, { f: `IF(${rt(p.r, 'D')}="כן",0,${rt(p.r, 'U')})`, v: pr ? 0 : p.r.delivery.netPosition, fmt: 'money', role: 'link', fill, bold: true, valign: 'center' });
     D.heights[row] = 32;
@@ -600,8 +602,8 @@ function dashboard(a: { x: ExportInput; top: ReturnType<typeof priorityRoutes>; 
     at: { col: 0, row: last + 2 },
     span: { cols: 6, rows: 16 },
     series: [
-      { name: 'הון עצמי', catRef: xrange(name, 1, first, 1, last), valRef: xrange(name, 7, first, 7, last), cats: titles, vals: top.map((p) => p.r.personalCapitalRequired), color: '257DE0' },
-      { name: 'הלוואה', catRef: xrange(name, 1, first, 1, last), valRef: xrange(name, 8, first, 8, last), cats: titles, vals: top.map((p) => p.r.mortgageRequired), color: 'F47230' },
+      { name: 'הון עצמי', catRef: xrange(name, 1, first, 1, last), valRef: xrange(name, 7, first, 7, last), cats: titles, vals: top.map((p) => giveGet(p.r, 0, 0).give.own), color: '257DE0' },
+      { name: 'הלוואה', catRef: xrange(name, 1, first, 1, last), valRef: xrange(name, 8, first, 8, last), cats: titles, vals: top.map((p) => giveGet(p.r, 0, 0).give.loans), color: 'F47230' },
     ],
   });
   D.charts.push({

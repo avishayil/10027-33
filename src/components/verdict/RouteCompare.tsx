@@ -9,7 +9,7 @@ import type { Goal, StrategyResult } from '../../domain/types';
 import { debtLabel, RISK_LABELS, riskLevel } from '../../optimizer/explain';
 import type { DealFamily, PriorityRoute } from '../../optimizer/families';
 import { LOWER_IS_BETTER, MEASURES } from '../../optimizer/guidance';
-import { outcomeOf } from '../../optimizer/visuals';
+import { giveGet, outcomeOf } from '../../optimizer/visuals';
 import { formatCompactCurrency, formatCurrency, formatNumber } from '../../utils/format';
 import { Bank, Coins, FAMILY_ICONS, Gauge, House, Key, Target, Wallet, Question } from '../charts/icons';
 import { whenText } from '../charts/Timeline';
@@ -86,11 +86,11 @@ export function RouteCompareTable({ items, goal, onOpen }: { items: PriorityRout
       lowerIsBetter: true,
       cells: items.map((p): Cell => {
         const r = p.r;
-        const total = r.personalCapitalRequired + r.mortgageRequired;
+        const g = giveGet(r, 0, 0);
         return {
-          v: total,
-          text: total > 1 ? formatCompactCurrency(total) : '₪0',
-          sub: r.mortgageRequired > 1 ? `הון עצמי ${formatCompactCurrency(r.personalCapitalRequired)} · ${debtLabel(r)} ${formatCompactCurrency(r.mortgageRequired)}` : 'הכול הון עצמי',
+          v: g.giveTotal,
+          text: g.giveTotal > 1 ? formatCompactCurrency(g.giveTotal) : '₪0',
+          sub: g.give.loans > 1 ? `הון עצמי ${formatCompactCurrency(g.give.own)} · ${debtLabel(r)} ${formatCompactCurrency(g.give.loans)}` : 'הכול הון עצמי',
         };
       }),
     },

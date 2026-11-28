@@ -256,3 +256,35 @@ export function fundingNeed(r: StrategyResult, result: { conditionalRecommendati
   const loan = method ? (alt(method)?.loan ?? null) : null;
   return { taxes, total, own, gap: Math.max(0, total - own), loan, basisUnknown: typeof profile.acquisitionBasis !== 'number', options };
 }
+
+export interface GiveGet {
+  /** What you put in: your land (in housing units before realisation), and money — loans and your own money (which
+   * also pays the interest; `interest` is the part of it that is interest). */
+  land: { areaSqm: number; units: number };
+  give: { own: number; loans: number; interest: number };
+  giveTotal: number;
+  /** What you get back: the apartments' value, a part of an apartment, cash received. */
+  get: { apartments: number; fraction: number; cash: number };
+  getTotal: number;
+}
+
+/**
+ * The deal as a balance: what you give (land + money) against what you get (apartments + money), in today's prices.
+ * The money sides net to exactly the position at delivery. The money you put in is split into the loans you take
+ * (the principal) and your own money, which also covers the interest. The same split is used everywhere.
+ */
+export function giveGet(r: StrategyResult, rights: number, areaSqm: number): GiveGet {
+  const d = r.delivery;
+  const interest = Math.max(0, d.interestToDelivery);
+  const paid = Math.max(0, d.ownerCashOut + d.payablesAfterDelivery);
+  const loans = Math.min(paid + interest, Math.max(0, r.mortgageRequired));
+  const own = paid + interest - loans;
+  const get = { apartments: Math.max(0, d.apartmentsValue), fraction: Math.max(0, d.fractionValue), cash: d.ownerCashIn + d.receivablesAfterDelivery };
+  return {
+    land: { areaSqm, units: rights },
+    give: { own, loans, interest },
+    giveTotal: paid + interest,
+    get,
+    getTotal: get.apartments + get.fraction + get.cash,
+  };
+}

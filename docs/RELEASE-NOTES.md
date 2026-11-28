@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.0.0-rc.10 (2026-11-28) — plain language, give vs get
+
+**For owners**
+- **Simpler explanations**: the questions and results are written for someone new to real estate. Professional terms
+  have a tap-to-explain (ⓘ) with a one-line meaning.
+- **מה אתם נותנים — ומה אתם מקבלים**: each option shows your land and your money (own and loans) against what you get
+  (apartments and money); the difference is your position at delivery. The same split of your money appears everywhere.
+- Tidier cards: no duplicate tiles or empty gaps.
+
 ## 1.0.0-rc.9 (2026-11-28) — a designed Excel workbook
 
 **For owners**

@@ -201,3 +201,20 @@ describe('assumption board follows the household', () => {
     expect(none.label).toContain('ברירת מחדל');
   });
 });
+
+describe('what you give vs what you get', () => {
+  it('the money given and received nets to exactly the position at delivery; the land is listed in housing units', async () => {
+    const { giveGet } = await import('../../src/optimizer/visuals');
+    for (const over of [{ availableCapital: 350_000, maxMonthlyRepayment: 6000 }, { landAreaSqm: 334, availableCapital: 1_000_000, maxMonthlyRepayment: 10_000 }]) {
+      const d = analyzeProfile(profile(over), TERMS, C);
+      for (const r of d.results) {
+        const g = giveGet(r, d.rights.apartmentEquivalents, d.rights.landAreaSqm);
+        expect(g.getTotal - g.giveTotal).toBeCloseTo(r.delivery.netPosition, 0);
+        expect(g.give.own + g.give.loans).toBeCloseTo(g.giveTotal, 6);
+        expect(g.give.interest).toBeLessThanOrEqual(g.give.own + 1e-6);
+        expect(g.give.own).toBeGreaterThanOrEqual(0);
+        expect(g.land.units).toBeCloseTo(d.rights.apartmentEquivalents, 9);
+      }
+    }
+  });
+});

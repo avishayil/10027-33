@@ -9,6 +9,7 @@ import { GOAL_LABELS } from '../../optimizer/explain';
 import { formatCurrency, formatNumber } from '../../utils/format';
 import { CombinationPicture, LandToRights, QuoteStack, WhoPaysTaxes } from './WizardVisuals';
 import { GOAL_ICONS } from '../charts/icons';
+import { Term } from '../Term';
 import { CPI_FIRST_YEAR, cpiFactor } from '../../data/cpi';
 import { IconStat } from '../charts/Pictogram';
 import { Receipt } from '@phosphor-icons/react';
@@ -25,11 +26,11 @@ export const GOALS: Goal[] = ['balanced', 'maximize_apartments', 'minimize_risk'
 export const ALL_GOALS: Goal[] = ['balanced', 'maximize_apartments', 'passive_income', 'immediate_cash', 'minimize_risk'];
 
 export const GOAL_HINTS: Record<Goal, string> = {
-  balanced: 'מה שמשאיר לכם הכי הרבה ערך בסוף, בלי להסתכן יותר מדי. מתאים לרוב האנשים.',
-  maximize_apartments: 'לגור בה או להשכיר אותה. גם אם צריך להשלים תשלום ליזם או לקחת משכנתא.',
-  passive_income: 'העדיפות היא הכנסה חודשית קבועה אחרי החזרי המשכנתא.',
-  immediate_cash: 'העדיפות היא לקבל כסף ביד בתוך זמן קצר.',
-  minimize_risk: 'בלי משכנתא ובלי התחייבויות. גם אם זה פחות רווחי, או אומר למכור.',
+  balanced: 'הכי הרבה ערך בסוף, בלי סיכון מיותר. מתאים לרוב האנשים.',
+  maximize_apartments: 'לקבל דירה שלמה — לגור בה או להשכיר. גם אם צריך להוסיף כסף או לקחת משכנתא.',
+  passive_income: 'הכנסה קבועה כל חודש משכירות, אחרי החזר המשכנתא.',
+  immediate_cash: 'לקבל כסף ביד כמה שיותר מהר.',
+  minimize_risk: 'בלי משכנתא ובלי התחייבויות — גם אם מרוויחים פחות.',
 };
 
 /** Presets chosen from the engine's own thresholds for 167 m² — see DECISIONS #53. */
@@ -120,14 +121,14 @@ export function LandFields({ engine }: { engine: DecisionEngine }) {
       )}
       <LandToRights engine={engine} />
       <p className="field-hint">
-        השטח במ״ר הוא החלק שלכם בחלקה המקורית — רק דרך נוחה לתאר אותו. כל החישובים לפי הטבלאות המעודכנות
-        (106(ב)): הזכאות היא חלקכם בשטח המגורים של המגרש — כל {PROJECT_CONFIG.rights.originalAreaSqm} מ״ר ≈{' '}
-        {formatNumber(calculateRights(PROJECT_CONFIG.rights.originalAreaSqm, PROJECT_CONFIG, i.lotId || undefined).apartmentEquivalents, 2)} שוות-ערך
-        לדירת 100 מ״ר במגרש {i.lotId || PROJECT_CONFIG.rights.defaultLotId} (בסימולציה המקובלת: {formatNumber(PROJECT_CONFIG.rights.apartmentEquivalents, 2)}). זו
-        חלוקה לפי הטבלה, לא מלאי דירות בפועל, ולא קובעת בעלות משפחתית מדויקת.
+        את המספר אפשר למצוא בנסח הטאבו או בהסכם הקנייה. מהשטח אנחנו מחשבים כמה <Term id="housing_units" /> שווה החלק שלכם, לפי טבלת החלוקה הרשמית —
+        כל {PROJECT_CONFIG.rights.originalAreaSqm} מ״ר ≈ {formatNumber(calculateRights(PROJECT_CONFIG.rights.originalAreaSqm, PROJECT_CONFIG, i.lotId || undefined).apartmentEquivalents, 2)} במגרש{' '}
+        {i.lotId || PROJECT_CONFIG.rights.defaultLotId}.
       </p>
       <div className="field">
-        <label htmlFor={ids.lot}>המגרש שהוקצה לכם (לא חובה)</label>
+        <label htmlFor={ids.lot}>
+          <Term id="lot">המגרש</Term> שלכם (לא חובה)
+        </label>
         <select id={ids.lot} value={i.lotId} onChange={(e) => i.setLotId(e.target.value)}>
           <option value="">לא יודע/ת (מחושב לפי מגרש 149)</option>
           {PROJECT_CONFIG.rights.lotIds.map((l) => (
@@ -171,7 +172,8 @@ export function CapitalField({ engine }: { engine: DecisionEngine }) {
         ))}
       </div>
       <p className="field-hint" id={ids.hint}>
-        לא כולל כסף שתרצו לשמור בצד למקרי חירום. משכנתא רגילה לא מממנת מסים והיטל השבחה — משלמים אותם מההון העצמי, או בהלוואה נפרדת (על נכס אחר / מהיזם) אם תאושר.
+        <Term id="equity">הון עצמי</Term> = כסף שיש לכם עכשיו, בלי הלוואות. בלי הכסף שתרצו לשמור לשעת חירום. חשוב: את המסים משלמים לפני שיש דירה — לכן משכנתא לא
+        תעזור בהם, והם יוצאים מההון העצמי (או מהלוואה נפרדת).
       </p>
     </div>
   );
@@ -240,10 +242,10 @@ export function RepaymentFields({ engine }: { engine: DecisionEngine }) {
       </div>
       <p className="field-hint" id={ids.hint}>
         {capacity !== null
-          ? `זה מספיק בערך למשכנתא של ${formatCurrency(capacity)} (25 שנה, ריבית 5%). אישור בפועל — רק מהבנק.`
+          ? `עם החזר כזה אפשר לקבל בערך משכנתא של ${formatCurrency(capacity)} (ל-25 שנה, ריבית 5%). הבנק הוא שמאשר בפועל.`
           : i.repaymentMode === 'unknown'
-            ? 'נסמן מסלולים שדורשים משכנתא כ״מתאים עם מימון״ ונסביר כמה החזר הם צריכים.'
-            : 'כלל אצבע: ההחזר החודשי לא יעלה על כ-30% מההכנסה הפנויה של משק הבית.'}
+            ? 'בסדר גמור — נראה לכם לכל מסלול כמה החזר חודשי הוא צריך.'
+            : 'כלל אצבע: לא יותר מכשליש מההכנסה החודשית הפנויה של המשפחה.'}
       </p>
     </div>
   );
@@ -351,7 +353,7 @@ export function TermsFields({ engine, showArrangement = false }: { engine: Decis
     <div className="fields terms-fields">
       <RangeField
         label="אחוז קומבינציה בהצעה"
-        hint={`איזה חלק מהזכויות חוזר אליכם כדירות גמורות. ב-${pct(i.combinationPct)}: ${formatNumber(R * i.combinationPct, 2)} דירות מתוך ${formatNumber(R, 2)} הזכויות שלכם. זו הנחה לבדיקה — לא הצעה מאושרת.`}
+        hint={`כמה מהזכויות שלכם חוזרות אליכם כדירות. ב-${pct(i.combinationPct)} תקבלו כ-${formatNumber(R * i.combinationPct, 2)} דירות. זו הערכה — ההצעה האמיתית של היזם יכולה להיות אחרת.`}
         value={i.combinationPct}
         min={c.combination.min}
         max={c.combination.max}
@@ -386,16 +388,16 @@ export function TermsFields({ engine, showArrangement = false }: { engine: Decis
         </div>
       ) : (
         <div className="field">
-          <p className="field-label">ההנחה: עסקת ברוטו</p>
-          <p className="field-hint">
-            היטל ההשבחה, מס השבח והמע״מ על שירותי הבנייה — עליכם. אם היזם יציע לשאת בחלק מהמסים, אפשר לבדוק את ההצעה בתצוגה המתקדמת. {eq}
+          <p className="field-label">
+            ההנחה: <Term id="gross_deal" />
           </p>
+          <p className="field-hint">כל המסים עליכם, והיזם לא משתתף בהם. אם יזם יציע לשלם חלק מהם — אפשר לבדוק את ההצעה בתצוגה המתקדמת.</p>
           <WhoPaysTaxes arrangement={i.taxArrangement} />
         </div>
       )}
       <RangeField
         label="רווח יזמי בשירותי בנייה"
-        hint="התוספת שהיזם גובה מעל עלות הבנייה כשאתם משלמים על הבנייה בעצמכם. הנחה — לא הצעה מאושרת."
+        hint="רלוונטי רק אם תשלמו ליזם שיבנה לכם (שירותי בנייה): כמה הוא מרוויח מעל עלות הבנייה. הערכה."
         value={i.developerMarkup}
         min={c.developerMarkup.min}
         max={c.developerMarkup.max}
@@ -459,7 +461,7 @@ export function TaxFields({
           </label>
         ))}
       </fieldset>
-      <p className="field-hint">משפיע על מס הרכישה אם תשלמו ליזם על השלמה לדירה שלמה (0% לדירה יחידה, עד כ-8% לנוספת), ועל שיעור המימון שבנק יאשר.</p>
+      <p className="field-hint">זה משנה את המס אם תוסיפו כסף לדירה שלמה (על דירה יחידה בדרך כלל 0%), וגם כמה משכנתא הבנק ייתן.</p>
       <div className="field">
         <label htmlFor={ids.basis}>כמה שילמתם על הקרקע כשנרכשה (₪, סה״כ)?</label>
         <MoneyInput
@@ -514,9 +516,8 @@ export function TaxFields({
         </div>
       )}
       <p className="field-hint" id={ids.hint}>
-        מס השבח מחושב על <strong>הרווח הריאלי</strong>: התמורה, פחות היטל ההשבחה וההוצאות, ופחות מחיר הרכישה צמוד למדד המחירים לצרכן (הסכום
-        האינפלציוני אינו חייב במס; עד 1993 — 10%). בלי מחיר רכישה מוצג טווח, והמספרים לפי תרחיש של מחיר אפס. אומדן — לא חישוב של יועץ מס (למשל
-        חישוב ליניארי לרכישה לפני 2001, ירושה, או פטורים).
+        למה זה חשוב? <Term id="capital_gains" /> הוא מס על הרווח. ככל ששילמתם יותר על הקרקע — הרווח והמס קטנים. אם לא יודעים, נחשב בזהירות (כאילו הקרקע
+        עלתה 0 ₪). זה אומדן — יועץ מס יחשב את המדויק.
       </p>
     </div>
   );

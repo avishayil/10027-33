@@ -34,8 +34,8 @@ export function conditionText(c: RouteCondition, need?: FundingNeed | null): str
   if (c.kind === 'funding') {
     const gap = need && need.gap > 0 ? `כ-${formatCompactCurrency(need.gap)} ` : '';
     const ways = need?.options.filter((o) => o.id !== 'deferral').map((o) => o.label) ?? [];
-    const how = ways.length ? ` — למשל ${ways.join(', ')}` : '';
-    return `בתנאי שתממנו בהלוואה ${gap}מהמסים שמשולמים לפני המסירה (ההון העצמי לא מכסה את כולם)${how}. הלוואה, לא תשלום: הקרן והריבית עליכם.`;
+    const how = ways.length ? ` (למשל ${ways.join(', ')})` : '';
+    return `${gap ? `חסרים לכם ${gap}לתשלום המסים` : 'ההון העצמי לא מכסה את כל המסים'}, שמגיעים לפני שהדירה מוכנה. המסלול מתאים אם תקבלו עליהם הלוואה${how}. זו הלוואה — מחזירים אותה, עם ריבית.`;
   }
   const base = CONDITION_FOR[c.arrangement];
   if (!base) return null;
@@ -299,6 +299,7 @@ export function TopPriorities({
           statusOf={shortStatus}
           funding={need}
           monthly={profile?.maxMonthlyRepayment ?? null}
+          areaSqm={result.rights.landAreaSqm}
         />
       </article>
     );

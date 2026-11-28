@@ -5336,3 +5336,156 @@ td .risk-meter {
 .key-stats .money-from-you {
   grid-column: 1 / -1;
 }
+/* Route card grid: the outcome beside your money and the risk — balanced, no empty column. */
+.route-grid {
+  grid-template-areas: 'outcome' 'money' 'risk';
+}
+.route-outcome {
+  grid-area: outcome;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.route-money {
+  grid-area: money;
+  display: grid;
+}
+.route-money .money-from-you {
+  height: 100%;
+}
+.route-risk {
+  grid-area: risk;
+}
+.route-risk .risk-meter {
+  padding: 12px;
+  border-radius: 12px;
+  background: #f6f8fb;
+  border: 1px solid #e6eaf1;
+  height: 100%;
+}
+@media (min-width: 760px) {
+  .route-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'outcome money' 'outcome risk';
+    align-items: stretch;
+  }
+}
+
+/* What you give vs what you get */
+.gg-grid {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .gg-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.gg-side {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #e6eaf1;
+  background: #fff;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.gg-give {
+  border-top: 4px solid #f47230;
+}
+.gg-get {
+  border-top: 4px solid #0a7d1f;
+}
+.gg-head {
+  margin: 0;
+  font-weight: 700;
+}
+.gg-land {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--owner-soft);
+}
+.gg-land svg {
+  flex: none;
+  color: var(--owner);
+  margin-block-start: 2px;
+}
+.gg-land-get {
+  background: var(--good-soft);
+}
+.gg-land-get svg {
+  color: var(--good);
+}
+.gg-bar {
+  display: flex;
+  gap: 2px;
+  height: 16px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #eef2f7;
+}
+.gg-bar > span {
+  display: block;
+  height: 100%;
+}
+.gg-own {
+  background: var(--owner);
+}
+.gg-loan {
+  background: repeating-linear-gradient(-45deg, #f47230 0 6px, #f9b48e 6px 12px);
+}
+.gg-interest {
+  background: #b42323;
+}
+.gg-apts {
+  background: #0a7d1f;
+}
+.gg-frac {
+  background: #7cc58a;
+}
+.gg-cash {
+  background: #00b894;
+}
+.gg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-small);
+}
+.gg-list .sw {
+  inline-size: 12px;
+  block-size: 12px;
+}
+.gg-total {
+  font-weight: 700;
+  padding-block-start: 4px;
+  border-block-start: 1px dashed #d5deea;
+}
+.gg-net {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.gg-net.pos {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.gg-net.neg {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+/* Glossary terms: a dotted underline invites the tap on the ⓘ beside them. */
+.term {
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 3px;
+}
+.gg-land-text {
+  display: flex;
+  flex-direction: column;
+}

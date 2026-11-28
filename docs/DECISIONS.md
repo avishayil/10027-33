@@ -698,4 +698,15 @@ Owner decisions this iteration: the entitlement is the official allocation share
      labelled row, so the dashboard links show the same numbers as the app. Verified: unit tests, an independent
      recalculation of every formula (0 mismatches), openpyxl parsing the charts, and the file opened in Microsoft Excel
      (no repair, all charts rendered).
+178. **Entry-level language** (owner request). The wizard and results speak plainly: short sentences, no professional
+     jargon in the main text; the terms that must stay (קומבינציה, היטל השבחה, מס שבח, מע״מ על שירותי בנייה, יחידות
+     דיור לפני מימוש, מצב נטו במסירה, הון עצמי…) carry a tap-to-explain definition from one glossary
+     (`src/content/glossary.ts`, `Term`). Route explanations, the loan condition, the risk lines and the tax step are
+     rewritten for someone new to real estate.
+179. **What you give vs what you get** (owner request). Each option shows the deal as a balance: you give your land
+     (in housing units before realisation) and money — your own (which also covers the interest) and loans — and you get
+     the apartments' value, any part of an apartment and cash; the money sides net to exactly the position at delivery
+     (`giveGet`, tested). The same own / loan split is used by the money tile, the comparison table, the printout and
+     the Excel dashboard. The card grid is balanced (the outcome beside the money and the risk; no duplicate
+     apartments tile).
 

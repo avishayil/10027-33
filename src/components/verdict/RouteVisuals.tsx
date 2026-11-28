@@ -9,10 +9,12 @@ import type { DecisionResult, ProjectConfig, StrategyResult } from '../../domain
 import { debtLabel, RISK_LABELS, riskLevel, strategyTitle } from '../../optimizer/explain';
 import { FAMILY_LABELS, PAYMENT_METHOD, type PriorityRoute, type RouteOption } from '../../optimizer/families';
 import { routeMilestones } from '../../optimizer/milestones';
-import { dealFlow, outcomeOf, pocketItems, type FundingNeed } from '../../optimizer/visuals';
+import { dealFlow, giveGet, outcomeOf, pocketItems, type FundingNeed, type PocketId } from '../../optimizer/visuals';
+import { Term } from '../Term';
+import type { TermId } from '../../content/glossary';
 import { formatCompactCurrency, formatCurrency, formatNumber } from '../../utils/format';
 import { RightsFlow } from '../charts/outputs';
-import { Bank, Coins, FAMILY_ICONS, FLOW_ICONS, House, POCKET_ICONS, Wallet } from '../charts/icons';
+import { Bank, Coins, FAMILY_ICONS, FLOW_ICONS, House, MapTrifold, POCKET_ICONS, Wallet } from '../charts/icons';
 import { IconFacts, IconStat, StepFlow, UnitPictogram } from '../charts/Pictogram';
 import { RiskMeter } from '../charts/RiskMeter';
 import { MilestoneTimeline } from '../charts/Timeline';
@@ -76,9 +78,11 @@ export function OutcomePicture({ r, big = false }: { r: StrategyResult; big?: bo
  * money too, paid over time — split in a bar, with how the loan is repaid.
  */
 export function MoneyFromYou({ r }: { r: StrategyResult }) {
-  const own = Math.max(0, r.personalCapitalRequired);
-  const loan = Math.max(0, r.mortgageRequired);
-  const total = own + loan;
+  // One split everywhere: the loans you take, and your own money (which also covers the interest).
+  const g = giveGet(r, 0, 0);
+  const own = g.give.own;
+  const loan = g.give.loans;
+  const total = g.giveTotal;
   const repay = loan > 1 ? (r.monthlyRepayment > 1 ? `${formatCurrency(r.monthlyRepayment)} לחודש` : 'נפרעת במסירה') : null;
   return (
     <div className="money-from-you">
@@ -86,7 +90,9 @@ export function MoneyFromYou({ r }: { r: StrategyResult }) {
         <Wallet size={24} weight="duotone" />
       </span>
       <div className="mfy-text">
-        <span className="icon-stat-label">כסף מכיסכם בסך הכול</span>
+        <span className="icon-stat-label">
+          <Term id="money_from_you" />
+        </span>
         <strong className="icon-stat-value">{total > 1 ? formatCompactCurrency(total) : '₪0'}</strong>
         {total > 1 && (
           <>
@@ -98,6 +104,7 @@ export function MoneyFromYou({ r }: { r: StrategyResult }) {
               <span>
                 <span className="sw mfy-own" aria-hidden="true" />
                 הון עצמי {formatCompactCurrency(own)}
+                {g.give.interest >= 1000 ? ` (כולל ריבית ${formatCompactCurrency(g.give.interest)})` : ''}
               </span>
               {loan > 1 && (
                 <span>
@@ -113,22 +120,19 @@ export function MoneyFromYou({ r }: { r: StrategyResult }) {
   );
 }
 
-/** The numbers a household checks first: whole apartments, and all the money it puts in. */
+/** All the money the household puts in (the apartments are shown in the outcome picture beside it). */
 function KeyStats({ r }: { r: StrategyResult }) {
-  return (
-    <div className="icon-stats key-stats">
-      <IconStat icon={House} tone="owner" label="דירות שלמות" value={formatNumber(r.metrics.wholeApartments, 0)} />
-      <MoneyFromYou r={r} />
-    </div>
-  );
+  return <MoneyFromYou r={r} />;
 }
+
+const POCKET_TERM: Partial<Record<PocketId, TermId>> = { capital_gains: 'capital_gains', services_vat: 'services_vat', purchase_tax: 'purchase_tax', tax_loan: 'tax_loan', construction: 'construction_services' };
 
 function Pocket({ r }: { r: StrategyResult }) {
   const items = pocketItems(r);
   return (
     <IconFacts
       title="על מה הכסף יוצא"
-      items={items.map((x) => ({ id: x.id, icon: POCKET_ICONS[x.id], label: x.label, value: `כ-${formatCompactCurrency(x.amount)}`, sub: x.sub, tone: x.id === 'tax_loan' ? 'warn' : 'neutral' }))}
+      items={items.map((x) => ({ id: x.id, icon: POCKET_ICONS[x.id], label: POCKET_TERM[x.id] ? <Term id={POCKET_TERM[x.id]!}>{x.label}</Term> : x.label, value: `כ-${formatCompactCurrency(x.amount)}`, sub: x.sub, tone: x.id === 'tax_loan' ? 'warn' : 'neutral' }))}
     />
   );
 }
@@ -152,7 +156,7 @@ function Variants({ main, variants, statusOf }: { main: RouteOption; variants: R
               </div>
               {status && <p className="variant-note">{status}</p>}
               <div className="variant-stats">
-                <IconStat icon={Wallet} tone="neutral" label="כסף מכיסכם בסך הכול" value={formatCompactCurrency(r.personalCapitalRequired + r.mortgageRequired)} sub={r.mortgageRequired > 1 ? `מזה ${debtLabel(r)} ${formatCompactCurrency(r.mortgageRequired)} (${formatCurrency(r.monthlyRepayment)} לחודש)` : 'הכול הון עצמי'} />
+                <IconStat icon={Wallet} tone="neutral" label="כסף מכיסכם בסך הכול" value={formatCompactCurrency(giveGet(r, 0, 0).giveTotal)} sub={giveGet(r, 0, 0).give.loans > 1 ? `מזה ${debtLabel(r)} ${formatCompactCurrency(giveGet(r, 0, 0).give.loans)} (${formatCurrency(r.monthlyRepayment)} לחודש)` : 'הכול הון עצמי'} />
                 {v.kind !== 'price' && !r.priceDependency && Math.abs(diff) >= 5000 && (
                   <IconStat icon={Coins} tone={diff > 0 ? 'good' : 'bad'} label="לעומת המסלול הראשי" value={`${diff > 0 ? '▲' : '▼'} ${formatCompactCurrency(Math.abs(diff))}`} sub={diff > 0 ? 'יותר בסוף' : 'פחות בסוף'} />
                 )}
@@ -181,8 +185,11 @@ export function RouteBody({
   collapsible = true,
   funding = null,
   monthly = null,
+  areaSqm = 0,
 }: {
   p: PriorityRoute;
+  /** The holding's area (m²) — for "what you give". */
+  areaSqm?: number;
   /** Why this route needs a loan for the taxes (when it does). */
   funding?: FundingNeed | null;
   monthly?: number | null;
@@ -258,7 +265,7 @@ export function RouteBody({
         )}
       </h3>
       <div id={bodyId} className="route-body" hidden={!open}>
-        {open && <RouteDetails p={p} R={R} combinationPct={combinationPct} config={config} note={note} explanation={explanation} hero={hero} statusOf={statusOf} funding={funding} monthly={monthly} />}
+        {open && <RouteDetails p={p} R={R} combinationPct={combinationPct} config={config} note={note} explanation={explanation} hero={hero} statusOf={statusOf} funding={funding} monthly={monthly} areaSqm={areaSqm} />}
       </div>
     </>
   );
@@ -275,8 +282,10 @@ function RouteDetails({
   statusOf,
   funding,
   monthly,
+  areaSqm,
 }: {
   p: PriorityRoute;
+  areaSqm: number;
   R: number;
   combinationPct: number;
   config: ProjectConfig;
@@ -304,17 +313,22 @@ function RouteDetails({
           <OutcomePicture r={r} big={hero} />
           {!r.priceDependency && (
             <p className="route-net">
-              <span>מצב נטו במסירה</span>
+              <span>
+                <Term id="net_at_delivery" />
+              </span>
               <strong>{formatCompactCurrency(r.delivery.netPosition)}</strong>
               <span className="route-net-sub">מחירי היום — לא כסף ביד</span>
             </p>
           )}
         </div>
-        <div className="route-side">
+        <div className="route-money">
           <KeyStats r={r} />
+        </div>
+        <div className="route-risk">
           <RiskMeter r={r} />
         </div>
       </div>
+      <GiveGetCard r={r} R={R} areaSqm={areaSqm} />
       {funding && funding.gap > 0 && <FundingNeedCard need={funding} monthly={monthly} />}
       <StepFlow label="איך זה עובד" steps={flow.map((s) => ({ id: s.id, icon: FLOW_ICONS[s.kind], label: s.label, value: s.value }))} />
       <p className="route-explain">{explanation}</p>
@@ -367,7 +381,7 @@ export function FundingNeedCard({ need, monthly }: { need: FundingNeed; monthly:
       <figcaption className="viz-head">
         <span className="viz-title">למה צריך הלוואה, אם יש לכם הון עצמי?</span>
         <span className="viz-sub">
-          בעסקת ברוטו המסים משולמים באישור התכנית ובהיתר — לפני שיש דירה: כ-{formatCompactCurrency(need.total)}, מול {formatCompactCurrency(need.own)} שלכם
+          המסים (כ-{formatCompactCurrency(need.total)}) מגיעים כשהתכנית מאושרת וכשיוצא היתר הבנייה — עוד לפני שיש דירה. ההון העצמי שלכם: {formatCompactCurrency(need.own)}.
         </span>
       </figcaption>
       <ul className="gap-bars">
@@ -432,6 +446,92 @@ export function FundingNeedCard({ need, monthly }: { need: FundingNeed; monthly:
           </li>
         ))}
       </ul>
+    </figure>
+  );
+}
+
+/**
+ * The deal as a balance: what you give — your land (housing units before realisation) and money (own, loans,
+ * interest) — against what you get — the apartments' value, a part of an apartment, and cash. Both money sides on one
+ * scale; their difference is the position at delivery.
+ */
+export function GiveGetCard({ r, R, areaSqm }: { r: StrategyResult; R: number; areaSqm: number }) {
+  const g = giveGet(r, R, areaSqm);
+  const max = Math.max(g.giveTotal, g.getTotal, 1);
+  const w = (x: number) => `${(Math.max(0, x) / max) * 100}%`;
+  const give = [
+    { key: 'own', label: g.give.interest >= 1000 ? `הון עצמי (כולל ריבית ${formatCompactCurrency(g.give.interest)})` : 'הון עצמי', value: g.give.own, cls: 'gg-own' },
+    { key: 'loans', label: 'הלוואות', value: g.give.loans, cls: 'gg-loan' },
+  ].filter((x) => x.value >= 1000);
+  const get = [
+    { key: 'apts', label: 'שווי הדירות', value: g.get.apartments, cls: 'gg-apts' },
+    { key: 'frac', label: 'חלק דירה (מופחת)', value: g.get.fraction, cls: 'gg-frac' },
+    { key: 'cash', label: 'כסף שתקבלו', value: g.get.cash, cls: 'gg-cash' },
+  ].filter((x) => x.value >= 1000);
+  const net = g.getTotal - g.giveTotal;
+  const priceDep = !!r.priceDependency;
+  return (
+    <figure className="viz give-get" aria-label="מה אתם נותנים ומה אתם מקבלים">
+      <figcaption className="viz-head">
+        <span className="viz-title">מה אתם נותנים — ומה אתם מקבלים</span>
+        <span className="viz-sub">במחירי היום{priceDep ? ' · תלוי במחיר שעוד לא ידוע — תרחיש' : ''}</span>
+      </figcaption>
+      <div className="gg-grid">
+        <div className="gg-side gg-give">
+          <p className="gg-head">אתם נותנים</p>
+          <div className="gg-land">
+            <MapTrifold size={22} weight="duotone" aria-hidden="true" />
+            <span className="gg-land-text">
+              <strong>הקרקע שלכם: {formatNumber(areaSqm, areaSqm % 1 === 0 ? 0 : 1)} מ״ר</strong>
+              <span>
+                = {formatNumber(R, 2)} <Term id="housing_units">יחידות דיור לפני מימוש</Term>
+              </span>
+            </span>
+          </div>
+          <div className="gg-bar" aria-hidden="true">
+            {give.map((x) => (
+              <span key={x.key} className={x.cls} style={{ width: w(x.value) }} />
+            ))}
+          </div>
+          <ul className="gg-list">
+            {give.map((x) => (
+              <li key={x.key}>
+                <span className={`sw ${x.cls}`} aria-hidden="true" />
+                {x.label}: <strong>{formatCompactCurrency(x.value)}</strong>
+              </li>
+            ))}
+            <li className="gg-total">כסף בסך הכול: {formatCompactCurrency(g.giveTotal)}</li>
+          </ul>
+        </div>
+        <div className="gg-side gg-get">
+          <p className="gg-head">אתם מקבלים</p>
+          <div className="gg-land gg-land-get">
+            <House size={22} weight="duotone" aria-hidden="true" />
+            <span>
+              <strong>{r.plan.wholeApartmentsRetained > 0 ? (r.plan.wholeApartmentsRetained === 1 ? 'דירה שלמה' : `${r.plan.wholeApartmentsRetained} דירות שלמות`) : 'בלי דירה שלמה'}</strong>
+              {r.plan.fractionalShare > 1e-6 ? ` + ${formatNumber(r.plan.fractionalShare, 2)} מדירה` : ''}
+            </span>
+          </div>
+          <div className="gg-bar" aria-hidden="true">
+            {get.map((x) => (
+              <span key={x.key} className={x.cls} style={{ width: w(x.value) }} />
+            ))}
+          </div>
+          <ul className="gg-list">
+            {get.map((x) => (
+              <li key={x.key}>
+                <span className={`sw ${x.cls}`} aria-hidden="true" />
+                {x.label}: <strong>{formatCompactCurrency(x.value)}</strong>
+              </li>
+            ))}
+            <li className="gg-total">בסך הכול: {formatCompactCurrency(g.getTotal)}</li>
+          </ul>
+        </div>
+      </div>
+      <p className={`gg-net ${net >= 0 ? 'pos' : 'neg'}`}>
+        {net >= 0 ? '▲' : '▼'} מקבלים פחות נותנים (בכסף): <strong>{formatCompactCurrency(Math.abs(net))}</strong> {net >= 0 ? 'לטובתכם' : 'לחובתכם'} — זה{' '}
+        <Term id="net_at_delivery">המצב נטו במסירה</Term>
+      </p>
     </figure>
   );
 }

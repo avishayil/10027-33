@@ -1,3 +1,4 @@
+import { giveGet } from '../../optimizer/visuals';
 /**
  * The concise personal report (V1 Milestone C6, spec §3.7) — printed only, from the exact calculation snapshot: the
  * direction and alternatives, taxes and who pays them, contractual dependencies, terms to request, questions and the
@@ -84,7 +85,7 @@ export function PrintReport({ analysis, offer }: { analysis: AnalysisSnapshot; o
             </tbody>
           </table>
           <p>
-            בחתימה {formatCompactCurrency(r.cashAtSigning)} · כסף מכיסכם בסך הכול {formatCompactCurrency(r.personalCapitalRequired + r.mortgageRequired)} (הון עצמי {formatCompactCurrency(r.personalCapitalRequired)} + הלוואות {formatCompactCurrency(r.mortgageRequired)}) · מצב
+            בחתימה {formatCompactCurrency(r.cashAtSigning)} · כסף מכיסכם בסך הכול {formatCompactCurrency(giveGet(r, 0, 0).giveTotal)} (הון עצמי {formatCompactCurrency(giveGet(r, 0, 0).give.own)} + הלוואות {formatCompactCurrency(giveGet(r, 0, 0).give.loans)}) · מצב
             נטו במסירה {formatCompactCurrency(r.delivery.netPosition)} (מחירי היום)
           </p>
           {r.requiredConditions.length > 0 && (

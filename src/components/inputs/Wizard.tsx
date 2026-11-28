@@ -93,12 +93,12 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
     summary: 'בדקו את התשובות',
   };
   const whys: Partial<Record<WizardStep, string>> = {
-    land: 'מזה נגזרות זכויות הבנייה שלכם — ביחידות דיור לפני מימוש. הבסיס לכל החישוב.',
-    capital: 'כדי לפסול מסלולים שדורשים כסף שאין לכם. אנחנו לא מניחים שיש לכם כסף.',
-    repayment: 'כדי לדעת אם משכנתא היא אפשרות עבורכם, ובאיזה גודל.',
-    goal: 'אותם מספרים — המלצה אחרת לפי מה שחשוב לכם.',
-    tax: 'שתי שאלות שמשנות את המסים: האם זו תהיה הדירה היחידה שלכם, וכמה עלתה לכם הקרקע ומתי.',
-    terms: 'אלה ההנחות שהכי משפיעות על התוצאה. אפשר לשנות את תנאי היזם גם אחר כך.',
+    land: 'מהשטח נחשב כמה שווה החלק שלכם בפרויקט. זה הבסיס לכל השאר.',
+    capital: 'כדי להראות לכם רק דרכים שאפשר לעמוד בהן.',
+    repayment: 'כדי לדעת אם משכנתא מתאימה לכם, ובאיזה גודל.',
+    goal: 'אין תשובה נכונה אחת — נמליץ לפי מה שחשוב לכם.',
+    tax: 'שתי שאלות קצרות שמשנות כמה מס תשלמו.',
+    terms: 'אלה ההנחות העיקריות שלנו. לא צריך לשנות כלום — אפשר לעבור הלאה.',
   };
 
   const rows: { step: WizardStep; label: string; value: string }[] = [
@@ -124,8 +124,8 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
           <div className="welcome">
             <WelcomeScene />
             <p>
-              בעזרת 5 שאלות קצרות נבדוק את כל הדרכים לממש את הזכויות שלכם במתחם 13 — מכירה, קומבינציה, שירותי בנייה
-              ושילובים ביניהם — ונמליץ על המסלול שמתאים ליכולת הכלכלית שלכם.
+              יש לכם קרקע במתחם 13? נענה יחד על 5 שאלות קצרות, ונראה לכם את כל הדרכים — למכור, לקבל דירות מהיזם, או לבנות — ומה מתאים לכם
+              ולכיס שלכם.
             </p>
             <ol className="how-it-works" aria-label="איך זה עובד">
               <li>
@@ -190,7 +190,7 @@ export function Wizard({ engine, startAt = 'welcome', editing, initialRemember, 
             <TermsFields engine={engine} />
             <label className="ack">
               <input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} />
-              <span>הבנתי שאלה אומדנים והנחות, ושההחלטה דורשת בדיקה מול אנשי מקצוע.</span>
+              <span>הבנתי שזו הערכה, ושלפני החלטה כדאי להתייעץ עם עורך דין, שמאי ויועץ מס.</span>
             </label>
           </>
         )}
