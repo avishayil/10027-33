@@ -1,15 +1,19 @@
 /**
- * The options at a glance: one small bar group per measure (what matters for your goal, whole apartments, own money,
- * borrowing, risk), each option marked by its rank number — readable the same on a phone and a desktop. Plain HTML; the
- * values are text, the bars decoration.
+ * "All options": a comparison table — one column per option (by rank), one row per measure. On phones each row shows
+ * its measure as a line and the options' values side by side under it, so nothing scrolls sideways. The best value of
+ * a row is marked with ★ and the words "הכי טוב" for screen readers. Explicit table roles keep the semantics when the
+ * layout changes.
  */
-import type { Goal } from '../../domain/types';
-import { RISK_LABELS, riskLevel } from '../../optimizer/explain';
+import { CaretLeft, type Icon } from '@phosphor-icons/react';
+import type { Goal, StrategyResult } from '../../domain/types';
+import { debtLabel, RISK_LABELS, riskLevel } from '../../optimizer/explain';
 import type { DealFamily, PriorityRoute } from '../../optimizer/families';
 import { LOWER_IS_BETTER, MEASURES } from '../../optimizer/guidance';
-import { formatCompactCurrency, formatNumber } from '../../utils/format';
-import { Bank, FAMILY_ICONS, Gauge, House, Target, Wallet } from '../charts/icons';
-import type { Icon } from '@phosphor-icons/react';
+import { outcomeOf } from '../../optimizer/visuals';
+import { formatCompactCurrency, formatCurrency, formatNumber } from '../../utils/format';
+import { Bank, Coins, FAMILY_ICONS, Gauge, House, Key, Target, Wallet, Question } from '../charts/icons';
+import { whenText } from '../charts/Timeline';
+import { StatusPill } from './RouteVisuals';
 
 export const FAMILY_SHORT: Record<DealFamily, string> = {
   combination_paid: 'קומבינציה + תשלום',
@@ -18,41 +22,68 @@ export const FAMILY_SHORT: Record<DealFamily, string> = {
   revenue_share: 'תמורות',
 };
 
-interface Metric {
+interface Cell {
+  /** For ranking the best value of the row; null = not comparable (unknown price, words only). */
+  v: number | null;
+  text: string;
+  sub?: string;
+}
+interface Row {
   id: string;
   icon: Icon;
   title: string;
-  sub?: string;
-  values: { v: number | null; text: string }[];
+  hint?: string;
   lowerIsBetter?: boolean;
+  cells: Cell[];
+  risk?: boolean;
 }
 
-export function RouteCompareGlance({ items, goal, onOpen }: { items: PriorityRoute[]; goal: Goal; onOpen?: (family: DealFamily) => void }) {
+const unknownPrice = (p: PriorityRoute) => p.kind === 'price' || !!p.r.priceDependency;
+
+function getText(r: StrategyResult): string {
+  const o = outcomeOf(r);
+  const parts: string[] = [];
+  if (o.wholeApartments > 0) parts.push(o.wholeApartments === 1 ? 'דירה שלמה' : `${o.wholeApartments} דירות שלמות`);
+  if (o.fraction > 1e-6 && o.fractionMode === 'kept') parts.push(`${formatNumber(o.fraction, 2)} מדירה`);
+  if (o.settledFraction > 1e-6) parts.push(`כסף על ${formatNumber(o.settledFraction, 2)} מדירה`);
+  if (!parts.length) parts.push('כסף, בלי דירה');
+  return parts.join(' + ');
+}
+
+/** When the main thing arrives: the apartment at delivery, or the largest payment you receive. */
+function arrives(r: StrategyResult): string {
+  if (r.plan.wholeApartmentsRetained > 0) return `הדירה במסירה — ${whenText(r.plan.completionMonth, 'delivery')}`;
+  const main = r.ledger.filter((e) => e.direction === 'in' && e.category !== 'contingency_release').sort((a, b) => b.amount - a.amount)[0];
+  if (!main) return '—';
+  return `הכסף ${main.month <= 0 ? 'בחתימה' : whenText(main.month, main.month >= r.plan.completionMonth ? 'delivery' : 'approval')}`;
+}
+
+export function RouteCompareTable({ items, goal, onOpen }: { items: PriorityRoute[]; goal: Goal; onOpen?: (family: DealFamily) => void }) {
   if (items.length < 2) return null;
   const m = MEASURES[goal];
-  const unknownPrice = (p: PriorityRoute) => p.kind === 'price' || !!p.r.priceDependency;
-  const metrics: Metric[] = [
+  const moneyGoal = goal === 'balanced' || goal === 'immediate_cash';
+  const rows: Row[] = [
+    { id: 'get', icon: Key, title: 'מה מקבלים', cells: items.map((p) => ({ v: null, text: getText(p.r) })) },
     {
       id: 'goal',
       icon: Target,
       title: m.label,
-      sub: 'מה שחשוב לכם',
+      hint: 'מה שחשוב לכם',
       lowerIsBetter: !!LOWER_IS_BETTER[goal],
-      values: items.map((p) => {
+      cells: items.map((p) => {
         const v = m.of(p.r);
-        const money = goal === 'balanced' || goal === 'immediate_cash';
-        return money && unknownPrice(p) ? { v: null, text: 'תלוי במחיר' } : { v, text: m.text(v) };
+        return moneyGoal && unknownPrice(p) ? { v: null, text: 'תלוי במחיר' } : { v, text: m.text(v) };
       }),
     },
     ...(goal === 'maximize_apartments'
       ? []
-      : [{ id: 'apts', icon: House, title: 'דירות שלמות', values: items.map((p) => ({ v: p.r.metrics.wholeApartments, text: formatNumber(p.r.metrics.wholeApartments, 0) })) }]),
+      : [{ id: 'apts', icon: House, title: 'דירות שלמות', cells: items.map((p) => ({ v: p.r.metrics.wholeApartments, text: formatNumber(p.r.metrics.wholeApartments, 0) })) }]),
     {
       id: 'own',
       icon: Wallet,
       title: 'כסף מכיסכם',
       lowerIsBetter: true,
-      values: items.map((p) => ({ v: p.r.personalCapitalRequired, text: p.r.personalCapitalRequired > 1 ? formatCompactCurrency(p.r.personalCapitalRequired) : '₪0' })),
+      cells: items.map((p) => ({ v: p.r.personalCapitalRequired, text: p.r.personalCapitalRequired > 1 ? formatCompactCurrency(p.r.personalCapitalRequired) : '₪0' })),
     },
     ...(goal === 'minimize_risk'
       ? []
@@ -62,84 +93,118 @@ export function RouteCompareGlance({ items, goal, onOpen }: { items: PriorityRou
             icon: Bank,
             title: 'הלוואות',
             lowerIsBetter: true,
-            values: items.map((p) => ({ v: p.r.mortgageRequired, text: p.r.mortgageRequired > 1 ? formatCompactCurrency(p.r.mortgageRequired) : 'ללא' })),
+            cells: items.map((p): Cell => {
+              const r = p.r;
+              if (r.mortgageRequired <= 1) return { v: 0, text: 'ללא' };
+              return { v: r.mortgageRequired, text: `${debtLabel(r)} ${formatCompactCurrency(r.mortgageRequired)}`, sub: r.monthlyRepayment > 1 ? `${formatCurrency(r.monthlyRepayment)} לחודש` : 'נפרעת במסירה' };
+            }),
           },
         ]),
+    {
+      id: 'net',
+      icon: Coins,
+      title: 'מצב נטו במסירה',
+      hint: 'מחירי היום',
+      cells: items.map((p) => (unknownPrice(p) ? { v: null, text: 'תלוי במחיר' } : { v: p.r.delivery.netPosition, text: formatCompactCurrency(p.r.delivery.netPosition) })),
+    },
+    { id: 'when', icon: Key, title: 'מתי', cells: items.map((p) => ({ v: null, text: arrives(p.r) })) },
+    {
+      id: 'risk',
+      icon: Gauge,
+      title: 'רמת סיכון',
+      lowerIsBetter: true,
+      risk: true,
+      cells: items.map((p) => {
+        const l = riskLevel(p.r);
+        return { v: l.points, text: RISK_LABELS[l.level] };
+      }),
+    },
+    { id: 'price', icon: Question, title: 'תלוי במחיר שלא ידוע', cells: items.map((p) => ({ v: null, text: unknownPrice(p) ? 'כן — מוצג המחיר הדרוש' : 'לא' })) },
   ];
-  const risks = items.map((p) => riskLevel(p.r));
+  const risks = items.map((p) => riskLevel(p.r).level);
   return (
-    <section className="compare-glance" aria-labelledby="compare-glance-title">
-      <h2 id="compare-glance-title" className="section-title">
+    <section className="compare-glance" aria-labelledby="compare-table-title">
+      <h2 id="compare-table-title" className="section-title">
         האפשרויות שלכם זו מול זו
       </h2>
-      <ol className="glance-key" aria-label="האפשרויות">
-        {items.map((p, i) => {
-          const I = FAMILY_ICONS[p.family];
-          return (
-            <li key={p.family} className={`glance-opt glance-opt-${i}`}>
-              <button type="button" className="glance-open" onClick={() => onOpen?.(p.family)} aria-label={`פתיחת אפשרות ${i + 1}: ${FAMILY_SHORT[p.family]}`}>
-                <span className="glance-badge" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <I size={20} weight="duotone" aria-hidden="true" />
-                <span>{FAMILY_SHORT[p.family]}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="glance-grid">
-        {metrics.map((x) => {
-          const known = x.values.map((v) => v.v).filter((v): v is number => v !== null);
-          const max = Math.max(...known.map(Math.abs), 1e-9);
-          const best = known.length ? (x.lowerIsBetter ? Math.min(...known) : Math.max(...known)) : null;
-          const I = x.icon;
-          return (
-            <div key={x.id} className="glance-metric">
-              <p className="glance-title">
-                <I size={20} weight="duotone" aria-hidden="true" />
-                <span>
-                  {x.title}
-                  {x.lowerIsBetter && <span className="glance-hint"> · פחות = טוב יותר</span>}
-                </span>
-              </p>
-              <ul>
-                {x.values.map((v, i) => (
-                  <li key={i} className={`glance-row glance-opt-${i} ${v.v !== null && best !== null && Math.abs(v.v - best) < 1e-6 && known.length > 1 ? 'is-best' : ''}`}>
-                    <span className="glance-badge" aria-label={`אפשרות ${i + 1}: ${FAMILY_SHORT[items[i].family]}`}>
-                      {i + 1}
+      <div className="cmp-wrap">
+        <table className="cmp-table" role="table" aria-labelledby="compare-table-title" style={{ '--cols': items.length } as React.CSSProperties}>
+          <thead role="rowgroup">
+            <tr role="row">
+              <td className="cmp-corner" role="cell" />
+              {items.map((p, i) => {
+                const I = FAMILY_ICONS[p.family];
+                return (
+                  <th key={p.family} role="columnheader" scope="col" className={`cmp-opt cmp-opt-${i}`}>
+                    <span className="cmp-opt-head">
+                      <span className="glance-badge" aria-hidden="true">
+                        {i + 1}
+                      </span>
+                      <I size={22} weight="duotone" aria-hidden="true" />
                     </span>
-                    <span className="glance-bar" aria-hidden="true">
-                      <span style={{ width: v.v === null ? 0 : `${Math.max(v.v > 0 ? 3 : 0, (Math.abs(v.v) / max) * 100)}%` }} />
+                    <span className="cmp-opt-name">{FAMILY_SHORT[p.family]}</span>
+                    <StatusPill p={p} />
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {rows.map((row) => {
+              const known = row.cells.map((c) => c.v).filter((v): v is number => v !== null);
+              const distinct = new Set(known).size > 1;
+              const best = distinct ? (row.lowerIsBetter ? Math.min(...known) : Math.max(...known)) : null;
+              const I = row.icon;
+              return (
+                <tr key={row.id} role="row">
+                  <th role="rowheader" scope="row" className="cmp-row-head">
+                    <I size={20} weight="duotone" aria-hidden="true" />
+                    <span>
+                      {row.title}
+                      {row.hint && <span className="cmp-hint">{row.hint}</span>}
+                      {row.lowerIsBetter && <span className="cmp-hint">פחות = טוב יותר</span>}
                     </span>
-                    <strong className="glance-val">{v.text}</strong>
-                  </li>
+                  </th>
+                  {row.cells.map((c, i) => {
+                    const isBest = best !== null && c.v !== null && Math.abs(c.v - best) < 1e-6;
+                    return (
+                      <td key={i} role="cell" className={`cmp-cell cmp-opt-${i} ${isBest ? 'is-best' : ''}`} data-opt={i + 1}>
+                        {row.risk && (
+                          <span className={`glance-risk risk-${risks[i]}`} aria-hidden="true">
+                            {[0, 1, 2].map((s) => (
+                              <span key={s} className={s <= ['low', 'medium', 'high'].indexOf(risks[i]) ? 'on' : ''} />
+                            ))}
+                          </span>
+                        )}
+                        <strong>{c.text}</strong>
+                        {isBest && (
+                          <span className="cmp-best">
+                            <span aria-hidden="true">★</span>
+                            <span className="sr-only">הכי טוב בשורה</span>
+                          </span>
+                        )}
+                        {c.sub && <span className="cmp-sub">{c.sub}</span>}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+            {onOpen && (
+              <tr role="row" className="cmp-actions">
+                <td className="cmp-corner" role="cell" />
+                {items.map((p, i) => (
+                  <td key={p.family} role="cell" className={`cmp-cell cmp-opt-${i}`}>
+                    <button type="button" className="btn-secondary btn-small cmp-open" onClick={() => onOpen(p.family)} aria-label={`פרטים: אפשרות ${i + 1}, ${FAMILY_SHORT[p.family]}`}>
+                      פרטים
+                      <CaretLeft size={16} weight="bold" aria-hidden="true" />
+                    </button>
+                  </td>
                 ))}
-              </ul>
-            </div>
-          );
-        })}
-        <div className="glance-metric">
-          <p className="glance-title">
-            <Gauge size={20} weight="duotone" aria-hidden="true" />
-            <span>רמת סיכון</span>
-          </p>
-          <ul>
-            {risks.map((rk, i) => (
-              <li key={i} className={`glance-row glance-opt-${i}`}>
-                <span className="glance-badge" aria-label={`אפשרות ${i + 1}: ${FAMILY_SHORT[items[i].family]}`}>
-                  {i + 1}
-                </span>
-                <span className={`glance-risk risk-${rk.level}`} aria-hidden="true">
-                  {[0, 1, 2].map((s) => (
-                    <span key={s} className={s <= ['low', 'medium', 'high'].indexOf(rk.level) ? 'on' : ''} />
-                  ))}
-                </span>
-                <strong className="glance-val">{RISK_LABELS[rk.level]}</strong>
-              </li>
-            ))}
-          </ul>
-        </div>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
     </section>
   );

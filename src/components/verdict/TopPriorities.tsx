@@ -12,7 +12,7 @@ import { IconFacts, IconStat } from '../charts/Pictogram';
 import { CaretLeft, Question, Receipt } from '@phosphor-icons/react';
 import { NoFitHero, RANK_LABELS, RouteBody } from './RouteVisuals';
 import { ResultsStepper } from './ResultsStepper';
-import { FAMILY_SHORT, RouteCompareGlance } from './RouteCompare';
+import { FAMILY_SHORT, RouteCompareTable } from './RouteCompare';
 import { GOAL_LABELS, formatRights, plainExplanation, strategyTitle } from '../../optimizer/explain';
 import { formatCompactCurrency, formatCurrency, formatNumber } from '../../utils/format';
 
@@ -345,7 +345,7 @@ export function TopPriorities({
       )}
       {at === 'all' && (
         <>
-          <RouteCompareGlance items={items} goal={goal} onOpen={reveal} />
+          <RouteCompareTable items={items} goal={goal} onOpen={reveal} />
           {items.length === 0 && (
             <p className="card">אין מסלול שאפשר לחשב עם הנתונים שהזנתם. נסו לשנות את התשובות, או פתחו את התצוגה המתקדמת.</p>
           )}

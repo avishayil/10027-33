@@ -606,8 +606,9 @@ Owner decisions this iteration: the entitlement is the official allocation share
      The timeline's totals equal the delivery position (`routeMilestones`, tested); loans appear at their contracted
      amounts on the months they are drawn; price-dependent routes show "תלוי במחיר", never an amount.
 162. **Results as a guided sequence.** Each option on its own step (the direction first), with next / back and a
-     results stepper; the final step shows all options side by side (one small bar group per measure, options marked
-     by number as well as colour) and as an accordion — one open at a time — with "what to ask the developer".
+     results stepper; the final step shows all options in a comparison table (one column per option, one row per
+     measure, the best of each row marked ★ with words; on phones each row is a line with the values side by side
+     under it) and as an accordion — one open at a time — with "what to ask the developer".
 163. **The wizard is visual.** A named stepper with icons; an illustrated welcome; your land as area → share of the
      lot → standard apartments, with the parcel, the lot and the lot's building (your share highlighted, labelled an
      illustration — not an apartment's position); live ladders of what each kind of deal needs against your money and

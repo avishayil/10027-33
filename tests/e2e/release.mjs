@@ -110,6 +110,9 @@ for (let k = 0; k < nSteps - 1; k += 1) {
   await page.waitForTimeout(150);
 }
 if ((await stepper.locator('[aria-current="step"]').textContent())?.includes('כל האפשרויות') !== true) failures.push('results: the last step is not "all options"');
+const cmpCols = await page.locator('.cmp-table [role="columnheader"]').count();
+const cmpRows = await page.locator('.cmp-table [role="rowheader"]').count();
+if (cmpCols !== nSteps - 1 || cmpRows < 6) failures.push(`all options: comparison table has ${cmpCols} option columns and ${cmpRows} rows`);
 const cards = page.locator('.priorities .priority-card');
 const nCards = await cards.count();
 if (nCards !== nSteps - 1) failures.push(`all options: ${nCards} cards for ${nSteps - 1} options`);

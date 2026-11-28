@@ -4969,3 +4969,188 @@ td .risk-meter {
   font-size: 1.1rem;
   flex: none;
 }
+/* "All options" comparison table */
+.cmp-wrap {
+  background: #fff;
+  border: 1px solid #e6eaf1;
+  border-radius: 16px;
+  padding: 6px 12px 10px;
+}
+.cmp-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.cmp-table th,
+.cmp-table td {
+  padding: 10px 8px;
+  border-block-end: 1px solid #eef2f7;
+  vertical-align: top;
+  text-align: start;
+  white-space: normal;
+}
+.cmp-table tbody tr:last-child th,
+.cmp-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+.cmp-opt {
+  font-weight: 400;
+}
+.cmp-opt-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+}
+.cmp-opt-name {
+  display: block;
+  margin: 4px 0 6px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.cmp-row-head {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-weight: 650;
+  min-inline-size: 140px;
+}
+.cmp-row-head svg {
+  flex: none;
+  color: var(--primary);
+  margin-block-start: 2px;
+}
+.cmp-hint {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.cmp-cell strong {
+  font-variant-numeric: tabular-nums;
+}
+.cmp-sub {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.cmp-best {
+  color: #b07800;
+  margin-inline-start: 4px;
+}
+.cmp-cell.is-best {
+  background: #fffaf0;
+}
+.cmp-table thead .cmp-opt-0,
+.cmp-table tbody .cmp-opt-0 {
+  background-image: linear-gradient(var(--owner-soft), var(--owner-soft));
+  background-size: 3px 100%;
+  background-repeat: no-repeat;
+  background-position: right;
+}
+.cmp-cell .glance-risk {
+  max-inline-size: 90px;
+  margin-block-end: 4px;
+}
+.cmp-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cmp-actions td {
+  padding-block-start: 12px;
+}
+/* Phones: each measure as a line, the options' values side by side under it. */
+@media (max-width: 639.98px) {
+  .cmp-table,
+  .cmp-table thead,
+  .cmp-table tbody {
+    display: block;
+  }
+  .cmp-table tr {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    column-gap: 8px;
+    padding-block: 10px;
+    border-block-end: 1px solid #eef2f7;
+  }
+  .cmp-table th,
+  .cmp-table td {
+    display: block;
+    padding: 4px 2px;
+    border: 0;
+  }
+  .cmp-table .cmp-row-head {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+    padding-block-end: 6px;
+  }
+  .cmp-corner {
+    display: none !important;
+  }
+  .cmp-cell::before {
+    content: attr(data-opt);
+    display: inline-grid;
+    place-items: center;
+    inline-size: 22px;
+    block-size: 22px;
+    margin-inline-end: 6px;
+    border-radius: 50%;
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.85rem;
+    vertical-align: 1px;
+  }
+  .cmp-actions .cmp-cell::before {
+    display: none;
+  }
+  .cmp-cell.cmp-opt-0::before {
+    background: #1d5fb8;
+  }
+  .cmp-cell.cmp-opt-1::before {
+    background: #b4500f;
+  }
+  .cmp-cell.cmp-opt-2::before {
+    background: #00785f;
+  }
+  .cmp-table thead .cmp-opt-0,
+  .cmp-table tbody .cmp-opt-0 {
+    background-image: none;
+  }
+  .cmp-cell.is-best {
+    border-radius: 8px;
+  }
+  .cmp-open {
+    inline-size: 100%;
+    justify-content: center;
+  }
+}
+.cmp-opt-0 .glance-badge {
+  background: #1d5fb8;
+}
+.cmp-opt-1 .glance-badge {
+  background: #b4500f;
+}
+.cmp-opt-2 .glance-badge {
+  background: #00785f;
+}
+.cmp-opt .pill {
+  white-space: normal;
+  line-height: 1.25;
+}
+@media (max-width: 639.98px) {
+  .cmp-opt .pill {
+    padding: 3px 8px;
+    max-inline-size: 100%;
+  }
+  .cmp-cell::before {
+    display: grid;
+    margin: 0 0 4px;
+  }
+  .cmp-cell strong {
+    display: block;
+  }
+  .cmp-best {
+    margin-inline-start: 0;
+  }
+}

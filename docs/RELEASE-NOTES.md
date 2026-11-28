@@ -4,7 +4,8 @@
 
 **For owners**
 - **Results, one step at a time**: your direction first, then each other option, then all of them side by side.
-  Each shows what you end up with (pictures of the apartments), your position at delivery, your money, loans and risk
+  "All options" compares them in one table — what you get, what matters for your goal, apartments, your money,
+  loans, position at delivery, when, risk, and whether it depends on an unknown price. Each option shows what you end up with (pictures of the apartments), your position at delivery, your money, loans and risk
   (with what drives it), how the deal works as steps, and a timeline of what you pay, receive and borrow when.
 - **On the final screen** only one option is open at a time; the comparison chips open a card.
 - **The questions are visual**: a stepper with icons; your land as rights and apartments in the lot's building; what
