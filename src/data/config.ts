@@ -38,6 +38,7 @@ export const PROJECT_CONFIG: ProjectConfig = {
     immediate_price: { status: 'unknown', source: 'אין שומה עדכנית לחלקה' },
     revenue_share: { status: 'scenario', source: 'אין הצעת תמורות' },
     buyback_factor: { status: 'assumption', source: 'הנחה: 80% משווי שוק' },
+    peer_price: { status: 'scenario', source: 'אין עסקה בין בעלים במחיר ידוע — אותו מחיר ייחוס כמו לקנייה' },
     complementary_price: { status: 'scenario', source: 'אין מחיר מוסכם בין בעלים' },
   },
   timeline: {

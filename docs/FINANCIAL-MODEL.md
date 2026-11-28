@@ -187,6 +187,15 @@ Waiting sells on the open market two years from now at a post-approval land valu
 (₪1,916 base, ₪1,647 adverse, ₪2,739 favourable = table value net of levy); before approval the levy stays with
 the buyer.
 
+## Selling to other owners in the lot (S15, S15C)
+S15 sells all the rights to other owners at signing; S15C gives the combination exactly N / c rights (N whole
+apartments at combination share c) and sells the surplus R − N / c to other owners. The price between owners is the
+`peer_price` knob (the same field as the complementary price bought in S10), unknown, so both routes are
+price-conditional (minimum price shown). The buyer takes the levy on rights bought before approval; the owner keeps the
+capital-gains reserve. Rights sold to any third party (open market, after approval, other owners) stay in the lot with
+an ordinary owner: the developer's lot delta treats them as the typical combination, and only developer-counterparty
+proceeds are the developer's land cost.
+
 ## Intentional changes from the legacy simulator
 * No 18% “developer profit” deducted from the land price — a developer price already includes it.
 * Capital gains on the gain only, never on gross; developer-paid levy counted in consideration.

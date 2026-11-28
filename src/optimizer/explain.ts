@@ -59,6 +59,8 @@ export function strategyTitle(r: StrategyResult): string {
     S08: `בניית ${built === 1 ? 'דירה' : `${built} דירות`} והשכרה`,
     S09: 'להמתין לאישור התכנית ולמכור בשוק',
     S10: `רכישת זכויות משלימות ובניית ${built} דירות`,
+    S15: 'מכירת הזכויות לבעלים אחרים במגרש',
+    S15C: `קומבינציה ${k === 1 ? 'לדירה שלמה' : `ל-${k} דירות שלמות`} ומכירת העודף לבעלים אחרים במגרש`,
   };
   if (r.strategyType === 'S14') {
     // The underlying combination route, then renting the apartments out.
@@ -93,6 +95,8 @@ export const STRATEGY_DESCRIPTIONS: Record<StrategyType, string> = {
   S08: 'בונים, שומרים ומשכירים. שכר הדירה עוזר להחזיר את המשכנתא אחרי המסירה.',
   S09: 'לא מתחייבים עכשיו. מחכים לאישור התכנית (כשנתיים) ומוכרים בשוק — בסיכון שהאישור יתעכב.',
   S10: 'קונים את החלק החסר מבעלים אחרים כדי להגיע לדירה שלמה נוספת, ובונים.',
+  S15: 'מוכרים את הזכויות לבעלים אחרים במגרש (שרוצים להשלים לדירה). המחיר בין בעלים לא ידוע — מוצג המחיר שתצטרכו.',
+  S15C: 'נותנים ליזם בקומבינציה בדיוק את הזכויות לדירות השלמות, ומוכרים את העודף לבעלים אחרים במגרש — בלי חלק דירה.',
 };
 
 export const CONDITION_TEXT: Record<ConditionCode, string> = {
@@ -299,6 +303,8 @@ export function plainExplanation(r: StrategyResult, R: number, combinationPct: n
       return `משלמים ליזם על בניית ${apts(built)} ומשכירים. שכר הדירה עוזר להחזיר את המשכנתא.`;
     case 'S10':
       return `קונים ${n2(p.rightsPurchased)} זכויות מבעלים אחרים, ומשלמים ליזם על בניית ${apts(built)}.`;
+    case 'S15C':
+      return `${n2(p.rightsInCombination)} זכויות בקומבינציה תמורת ${apts(r.metrics.wholeApartments)}, ו-${n2(p.rightsSold)} זכויות נמכרות לבעלים אחרים במגרש.`;
     default:
       return STRATEGY_DESCRIPTIONS[r.strategyType];
   }

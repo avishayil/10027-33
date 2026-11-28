@@ -41,7 +41,7 @@ export function candidatePnL(candidate: Candidate, plan: TransactionPlan, info: 
   // Output VAT on the barter services (services incl. contractor profit — the same amount as the owner-side
   // ledger). A developer cost only when it bears it; VAT the owner pays is collected and remitted.
   const barterVat = sum((e) => e.category === 'services_vat' && e.payer === 'developer');
-  const landPaid = sum((e) => e.category === 'sale_proceeds' && e.direction === 'in');
+  const landPaid = sum((e) => e.category === 'sale_proceeds' && e.direction === 'in' && (e.counterparty ?? 'developer') === 'developer');
   const revenueSharePaid = sum((e) => e.category === 'revenue_share' && e.direction === 'in');
   const buyBack = plan.fractionSettled?.mode === 'cash' ? sum((e) => e.category === 'fraction_settlement') : 0;
   // (S13 value-based allocation: the developer pays the excess value in cash or receives the gap as completion.)

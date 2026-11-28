@@ -45,6 +45,7 @@ export function generateStrategies(info: RightsInfo, terms: CommercialTerms, con
   add('S01', 'S01', [{ kind: 'sell_rights', rights: R, market: 'developer' }], 0);
   add('S01M', 'S01M', [{ kind: 'sell_rights', rights: R, market: 'open_market' }], 0);
   add('S09', 'S09', [{ kind: 'sell_rights', rights: R, market: 'post_approval' }], 0);
+  add('S15', 'S15', [{ kind: 'sell_rights', rights: R, market: 'other_owners' }], 0);
 
   const finished = R * c;
   const whole = Math.floor(finished + EPS);
@@ -100,6 +101,18 @@ export function generateStrategies(info: RightsInfo, terms: CommercialTerms, con
         used.add(id);
         add(id, 'S13', [{ kind: 'combination', rights: R }, { kind: 'apartment_mix', rooms: mix }], n);
       }
+    }
+  }
+
+  // S15C: just the rights the whole apartments need go to the combination; the surplus is sold to other owners.
+  if (whole >= 1 && c > EPS) {
+    const comb = whole / c;
+    const surplus = R - comb;
+    if (surplus > 0.01) {
+      add(`S15C-${whole}`, 'S15C', [
+        { kind: 'combination', rights: comb },
+        { kind: 'sell_rights', rights: surplus, market: 'other_owners' },
+      ], whole);
     }
   }
 

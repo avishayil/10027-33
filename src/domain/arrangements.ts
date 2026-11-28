@@ -41,6 +41,8 @@ export interface OfferTerms {
   levyCap: number | null;
   /** The developer bears the interest on the owner's tax loan (the owner repays principal only). */
   developerPaysTaxLoanInterest: boolean;
+  /** Who pays the services VAT, when the offer says (overrides the arrangement template). */
+  servicesVatPayer?: 'owner' | 'developer' | null;
 }
 
 const term = (share: number, cap: number | null = null): TaxTerm => ({ developerShare: share, developerCap: cap });
@@ -52,7 +54,7 @@ export function termsFor(arrangement: TaxArrangement, offer?: Partial<OfferTerms
   return {
     levy: term(share(p.levy), share(p.levy) > 0 ? (offer?.levyCap ?? null) : null),
     capitalGains: term(share(p.capitalGainsTax)),
-    servicesVat: term(servicesVatOnOwner ? share(p.servicesVat) : 1),
+    servicesVat: term(servicesVatOnOwner ? (offer?.servicesVatPayer ? share(offer.servicesVatPayer) : share(p.servicesVat)) : 1),
   };
 }
 

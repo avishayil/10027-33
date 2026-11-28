@@ -987,7 +987,7 @@ export function PriceConditionalRoutes({ result }: { result: DecisionResult }) {
           label: strategyTitle(r),
           required: t.required,
           scenario: t.scenarioValue,
-          perSqm: t.knob === 'developer_price' || t.knob === 'post_approval_price' || t.knob === 'immediate_price' || t.knob === 'complementary_price',
+          perSqm: t.knob === 'developer_price' || t.knob === 'post_approval_price' || t.knob === 'immediate_price' || t.knob === 'complementary_price' || t.knob === 'peer_price',
           direction: t.direction,
         }))}
       />
@@ -1122,6 +1122,7 @@ const SHORT_DEST: Record<RightsDestination, string> = {
   sold_developer: 'מכירה ליזם',
   sold_open_market: 'מכירה בשוק',
   sold_after_approval: 'מכירה אחרי אישור',
+  sold_other_owners: 'מכירה לבעלים אחרים',
   built: 'שירותי בנייה',
   revenue_share: 'תמורות',
   held: 'נשאר קרקע',

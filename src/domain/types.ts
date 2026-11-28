@@ -157,7 +157,16 @@ export interface ProjectConfig {
     /** Ordinary contractor profit inside the taxable market value of construction services (instruction 23/98). */
     contractorProfitRate: number;
     /** Terms of an actual developer offer that override the arrangement template (advanced, optional). */
-    offer: { levyCap: number | null; developerPaysTaxLoanInterest: boolean };
+    offer: {
+      levyCap: number | null;
+      developerPaysTaxLoanInterest: boolean;
+      /** Who pays the VAT on the construction services the owner receives, when the offer says (overrides the template). */
+      servicesVatPayer?: 'owner' | 'developer' | null;
+      /** The offer confirms the apartment inventory (sizes / units): routes that need it become eligible. */
+      inventoryConfirmed?: boolean;
+      /** Share of a completion payment due at the permit; the rest at delivery (default 50%). */
+      completionPermitShare?: number | null;
+    };
   };
   /** Expected developer policy for construction services (שירותי בנייה) inside a lot. Planning assumption. */
   developerPolicy: {
@@ -337,10 +346,12 @@ export type StrategyType =
   | 'S10' // buy complementary rights and build
   | 'S11' // mixed: combination on part of the rights + construction services on the rest
   | 'S13' // combination + a whole apartment of a different size (value-based allocation)
-  | 'S14'; // a combination route with whole apartments, renting them out (rent supports repayment)
+  | 'S14' // a combination route with whole apartments, renting them out (rent supports repayment)
+  | 'S15' // sell all rights to other owners in the lot (price between owners unknown)
+  | 'S15C'; // combination for the whole apartments it yields, the surplus rights sold to other owners in the lot
 
 export type Leg =
-  | { kind: 'sell_rights'; rights: number; market: 'developer' | 'open_market' | 'post_approval' }
+  | { kind: 'sell_rights'; rights: number; market: 'developer' | 'open_market' | 'post_approval' | 'other_owners' }
   | { kind: 'combination'; rights: number }
   | { kind: 'completion'; apartmentEquivalents: number }
   | { kind: 'buy_rights'; rights: number }
@@ -407,6 +418,8 @@ export interface LedgerEntry {
   direction: 'in' | 'out';
   month: number;
   payer: Payer;
+  /** For sale proceeds: who pays — the developer, a buyer on the market, or other owners in the lot. */
+  counterparty?: 'developer' | 'market' | 'other_owners';
   /** For levy entries: which apartment-equivalents of rights the entry covers. */
   rightsPortion?: number;
   /** True for liabilities that are not paid within the horizon (held land). */
@@ -442,6 +455,8 @@ export interface TransactionPlan {
   rightsHeld: number;
   /** Apartment-equivalents owned after completion (may be fractional). */
   retainedApartmentEquivalents: number;
+  /** Rights sold to someone other than the developer (open market, other owners) — they stay in the lot with an ordinary owner. */
+  rightsSoldToThirdParties: number;
   wholeApartmentsRetained: number;
   /** Unresolved fractional share (no rent, illiquid). */
   fractionalShare: number;
@@ -1098,7 +1113,9 @@ export type PriceKnob =
   | 'revenue_share'
   | 'buyback_factor'
   /** Price paid to other owners for complementary rights — a cost, so the threshold is a maximum. */
-  | 'complementary_price';
+  | 'complementary_price'
+  /** Price other owners in the lot pay for rights you sell them — received, so the threshold is a minimum. */
+  | 'peer_price';
 
 export interface DeliverySnapshot {
   /** Value of the whole apartments kept, at today's comparable-based scenario price. */

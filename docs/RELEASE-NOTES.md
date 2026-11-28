@@ -1,5 +1,23 @@
 # Release notes
 
+## 1.0.0-rc.3 (2026-11-28) — charts library, design pass, sale to other owners, offer terms modelled
+
+**For owners**
+- **Sell to other owners in the lot**: two new routes. You can sell all your rights to other owners, or give the
+  developer exactly the rights for your whole apartments and sell the rest to other owners (no fraction of an
+  apartment left). The price between owners is unknown, so these show the minimum price you would need, never a
+  recommendation.
+- **Offer check**: who pays the VAT on construction services, when the completion payment is due, and whether the
+  apartment inventory is confirmed are now part of the calculation, not just notes. Confirmed inventory makes the
+  routes with a different apartment size eligible.
+- Typing a decimal in a percent field (e.g. 41.5) works; it used to drop the point.
+- Clearer, more polished charts and controls: larger inputs and buttons, visible focus, filled sliders, a self-hosted
+  Hebrew typeface, icons instead of emoji.
+
+**Quality**: charts on Recharts (CSP unchanged); chart cards memoised (input paint ~100 ms at 4× CPU slowdown); the
+browser tests drive the offer panel with the keyboard (Tab to the fields, type a decimal, choose the VAT payer);
+rights conservation covers the new destination; the developer's lot figures leave third-party sales out.
+
 ## 1.0.0-rc.2 (2026-11-28) — visual outputs, every right accounted for
 
 **For owners**
@@ -20,7 +38,7 @@
 
 **Quality**: no chart library (inline SVG and HTML, CSP unchanged); charts tested in the browser for presence on every
 route card, no overflow, accessibility (axe), and number formatting; rights conservation tested on fixed holdings and a
-property test. Selling rights to other owners in the lot is not a route yet (only buying from them).
+property test.
 
 ## 1.0.0-rc.1 (2026-11-28) — V1.0 release candidate
 

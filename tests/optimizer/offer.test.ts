@@ -29,9 +29,20 @@ describe('offer → contract terms', () => {
     expect(odd.k.arrangement).toBe('net');
     expect(odd.k.offer.levyCap).toBe(0);
   });
-  it('a VAT payer that the arrangement does not match is flagged, not silently modelled', () => {
-    const t = offerContract(C, TERMS, offer({ taxes: { ...EMPTY_OFFER.taxes, levy: 'developer', capitalGains: 'owner', vat: 'developer' } }), P);
-    expect(t.warnings.join(' ')).toContain('מע״מ');
+  it('the VAT payer in the offer is modelled: the services VAT moves to that side of the ledger', () => {
+    const vat = (o: ActualOffer, payer: 'owner' | 'developer') => {
+      const c = checkOffer(P, C, TERMS, o);
+      const s = c.offerSnapshots.find((x) => x.routeId === 'S02')!;
+      return s.result.ledger.filter((e) => e.category === 'services_vat' && e.payer === payer).reduce((a, e) => a + e.amount, 0);
+    };
+    const taxes = { ...EMPTY_OFFER.taxes, levy: 'owner' as const, capitalGains: 'owner' as const };
+    // Gross terms: the template puts the VAT on the owner; the offer says the developer pays it.
+    expect(vat(offer({ taxes: { ...taxes, vat: 'owner' } }), 'owner')).toBeGreaterThan(1000);
+    expect(vat(offer({ taxes: { ...taxes, vat: 'developer' } }), 'owner')).toBe(0);
+    expect(vat(offer({ taxes: { ...taxes, vat: 'developer' } }), 'developer')).toBeGreaterThan(1000);
+    const t = offerContract(C, TERMS, offer({ taxes: { ...taxes, vat: 'developer' } }), P);
+    expect(t.k.offer.servicesVatPayer).toBe('developer');
+    expect(t.warnings.join(' ')).not.toContain('מע״מ');
   });
   it('construction price on the licensed area is converted to the saleable (door-to-door) area of the lot', () => {
     const lot = getLot(C.rights.tableVersion, '149');
@@ -41,8 +52,26 @@ describe('offer → contract terms', () => {
     expect(d.config.construction.costPerSqm).toBe(10_000);
   });
   it('a completion price becomes the completion factor on the apartment value', () => {
-    const t = offerContract(C, TERMS, offer({ completion: { pricePerSqm: 20_000 } }), P);
+    const t = offerContract(C, TERMS, offer({ completion: { pricePerSqm: 20_000, permitShare: null } }), P);
     expect(t.config.commercial.completionPriceFactor).toBeCloseTo(20_000 / C.market.apartmentValuePerSqm, 9);
+  });
+  it('the completion payment timing in the offer is modelled (share at the permit, the rest at delivery)', () => {
+    const months = (o: ActualOffer) => {
+      const c = checkOffer(P, C, { ...TERMS, combinationPct: 0.35 }, o);
+      const s = c.offerSnapshots.find((x) => x.result.strategyType === 'S06')!;
+      return s.result.ledger.filter((e) => e.category === 'completion_payment').map((e) => [e.month, Math.round(e.amount)]);
+    };
+    const base = months(EMPTY_OFFER);
+    expect(base).toHaveLength(2);
+    const total = base.reduce((a, [, x]) => a + x, 0);
+    const atDelivery = months(offer({ completion: { pricePerSqm: null, permitShare: 0 } }));
+    expect(atDelivery).toHaveLength(1);
+    expect(atDelivery[0][0]).toBe(Math.max(...base.map(([m]) => m)));
+    expect(atDelivery[0][1]).toBeCloseTo(total, -1);
+    const atPermit = months(offer({ completion: { pricePerSqm: null, permitShare: 1 } }));
+    expect(atPermit).toHaveLength(1);
+    expect(atPermit[0][0]).toBe(Math.min(...base.map(([m]) => m)));
+    expect(offerContract(C, TERMS, offer({ completion: { pricePerSqm: null, permitShare: 1.2 } }), P).errors.length).toBeGreaterThan(0);
   });
   it('a payment schedule must be complete and add up to 100%', () => {
     expect(offerContract(C, TERMS, offer({ schedule: { signing: 0.1, permit: null, construction: null, delivery: null } }), P).errors.length).toBeGreaterThan(0);
@@ -102,6 +131,16 @@ describe('offer check', () => {
   it('option terms entered (a fee) make options rankable', () => {
     expect(checkOffer(P, C, TERMS, EMPTY_OFFER).optionTermsKnown).toBe(false);
     expect(checkOffer(P, C, TERMS, offer({ option: { exerciseAtApproval: true, fee: 20_000 } })).optionTermsKnown).toBe(true);
+  });
+  it('confirmed inventory in the offer makes the apartment-size routes eligible; unconfirmed keeps them out', () => {
+    const P2 = profile({ availableCapital: 1_500_000, maxMonthlyRepayment: 12_000 });
+    const tier = (o: ActualOffer) => checkOffer(P2, C, TERMS, o).offerSnapshots.filter((s) => s.result.strategyType === 'S13');
+    expect(tier(EMPTY_OFFER).length).toBeGreaterThan(0);
+    expect(tier(EMPTY_OFFER).some((s) => s.owner.reasonCode === 'inventory')).toBe(true);
+    const confirmed = tier(offer({ inventory: { confirmed: true, description: '5 חד׳' } }));
+    expect(confirmed.some((s) => s.owner.reasonCode === 'inventory')).toBe(false);
+    expect(offerContract(C, TERMS, offer({ inventory: { confirmed: true, description: null } }), P2).k.offer.inventoryConfirmed).toBe(true);
+    expect(offerContract(C, TERMS, offer({ inventory: { confirmed: false, description: null } }), P2).k.offer.inventoryConfirmed).toBe(false);
   });
   it('when no route is acceptable, the offer’s route is never one that hinges on an unknown price', () => {
     for (const p of [profile({ availableCapital: 0, maxMonthlyRepayment: 0 }), profile({ availableCapital: 800_000, maxMonthlyRepayment: 8000 })]) {

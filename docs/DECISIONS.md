@@ -570,6 +570,32 @@ Owner decisions this iteration: the entitlement is the official allocation share
      combination + sold to the developer + sold on the open market (now / after approval) + built + revenue share +
      kept as land, exactly (tested on fixed holdings on both bases and by a property test). Shown on every route card,
      the recommendation, the alternatives, every row of the route table, the offer check and the printout. Selling
-     rights to other owners in the lot is not modelled as a route (only buying from them) — an open product question.
+     rights to other owners in the lot is a route since rc.3 (#157).
 154. **The offer's route** (offer check): the owner's best acceptable route; if none, the best route that needs no
      unknown price and no unconfirmed inventory — never a price-dependent route because its scenario value is highest.
+155. **Charts on Recharts** (rc.3; supersedes "no library" in #152). Recharts 3.11 (SVG, no `eval`, CSP unchanged)
+     replaces the hand-built kit behind the same component API, so every chart keeps its table view and colours.
+     Right-to-left: horizontal bars grow from the right (reversed value axis); row labels are HTML (`dir=rtl`) placed
+     above each bar across the full plot width (two lines for long names) so narrow phones keep a wide plot; value
+     labels sit at the data end. Animation is off under reduced motion. Chart cards are memoised and read the analysed
+     inputs, so typing does not re-render ~30 charts (input paint 251 → ~100 ms at 4× CPU slowdown).
+156. **Design system pass** (rc.3): self-hosted Rubik (variable; Hebrew, Latin and Latin-ext subsets preloaded — the
+     ₪ sign is in Latin-ext), 46 px inputs and buttons with a 1.5 px border and a visible focus ring, 20 px checkboxes,
+     range sliders with a filled 8 px track and a 24 px thumb, SVG icons (Phosphor) instead of emoji.
+157. **Selling rights to other owners in the lot** (S15, S15C). S15 sells all the rights to other owners; S15C puts
+     into the combination exactly the rights the whole apartments need (N / c) and sells the surplus to other owners,
+     so no fraction of an apartment is left. The price between owners is unknown (`peer_price`, the same field as the
+     complementary price — one price between owners), so both are price-conditional: they show the minimum price they
+     need and are never ranked. Paid at signing; the buyer takes the levy on the rights bought before approval;
+     capital-gains reserve on the owner.
+158. **Third-party sales do not touch the developer's books.** Rights sold on the open market, after approval or to
+     other owners stay in the lot with an ordinary owner: the route's lot delta leaves them in the typical
+     combination, and only proceeds whose counterparty is the developer count as the developer's land cost
+     (`LedgerEntry.counterparty`). This also corrects the developer figures of the open-market sale (S01M).
+159. **Offer terms modelled, not only flagged** (offer check): the VAT payer the offer names moves the services VAT
+     to that side of the ledger (overrides the arrangement's template); the completion payment timing (all at the
+     permit, half and half, all at delivery) moves the payment; confirmed inventory makes the apartment-size routes
+     (a tier or a mix) eligible instead of "depends on inventory". Each is missing-and-asked when not entered.
+160. **Decimal inputs keep what is typed.** Percent and area fields hold the typed text while focused and format on
+     blur; re-formatting on every keystroke swallowed the decimal point ("41.5" became "415"). Found by the new
+     keyboard-only check of the offer panel in the browser tests.

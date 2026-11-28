@@ -21,6 +21,8 @@ export const SIMPLICITY: Record<StrategyType, number> = {
   S06: 0.4,
   S07: 0.35,
   S10: 0.3,
+  S15: 0.85,
+  S15C: 0.7,
 };
 
 export const BALANCED_WEIGHTS = {

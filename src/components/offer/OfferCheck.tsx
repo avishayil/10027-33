@@ -11,6 +11,7 @@ import { checkOffer, type ActualOffer, type Side } from '../../optimizer/offer';
 import { formatCurrency, formatNumber } from '../../utils/format';
 import { OfferDelta, RightsFlow } from '../charts/outputs';
 import { calculateRights } from '../../domain/rights';
+import { DraftInput } from '../inputs/DraftInput';
 
 type Props = { offer: ActualOffer; onChange: (o: ActualOffer) => void; profile: UserProfile; terms: CommercialTerms; config: ProjectConfig };
 
@@ -81,10 +82,10 @@ export function OfferCheck({ offer: o, onChange, profile, terms, config }: Props
           </select>
         </Field>
         <Field label="אחוז קומבינציה (%)">
-          <input inputMode="decimal" value={pctOut(o.combinationPct)} onChange={(e) => set({ combinationPct: pctIn(e.target.value) })} />
+          <DraftInput value={o.combinationPct} format={pctOut} parse={pctIn} onValue={(combinationPct) => set({ combinationPct })} />
         </Field>
         <Field label="רווח יזמי על שירותי בנייה (%)">
-          <input inputMode="decimal" value={pctOut(o.markup)} onChange={(e) => set({ markup: pctIn(e.target.value) })} />
+          <DraftInput value={o.markup} format={pctOut} parse={pctIn} onValue={(markup) => set({ markup })} />
         </Field>
         <Field label="מחיר שירותי בנייה למ״ר (₪, לפני רווח ומע״מ)">
           <input inputMode="numeric" value={o.construction.pricePerSqm ?? ''} onChange={(e) => set({ construction: { ...o.construction, pricePerSqm: num(e.target.value) } })} />
@@ -100,7 +101,18 @@ export function OfferCheck({ offer: o, onChange, profile, terms, config }: Props
           </select>
         </Field>
         <Field label="מחיר השלמה לדירה שלמה (₪ למ״ר)">
-          <input inputMode="numeric" value={o.completion.pricePerSqm ?? ''} onChange={(e) => set({ completion: { pricePerSqm: num(e.target.value) } })} />
+          <input inputMode="numeric" value={o.completion.pricePerSqm ?? ''} onChange={(e) => set({ completion: { ...o.completion, pricePerSqm: num(e.target.value) } })} />
+        </Field>
+        <Field label="מתי משלמים את ההשלמה">
+          <select
+            value={o.completion.permitShare === null ? '' : String(o.completion.permitShare)}
+            onChange={(e) => set({ completion: { ...o.completion, permitShare: e.target.value === '' ? null : Number(e.target.value) } })}
+          >
+            <option value="">לא צוין (חצי בהיתר, חצי במסירה)</option>
+            <option value="0.5">חצי בהיתר, חצי במסירה</option>
+            <option value="0">הכול במסירה</option>
+            <option value="1">הכול בהיתר</option>
+          </select>
         </Field>
         <SideSelect label="היטל השבחה — משלם" value={o.taxes.levy} onChange={(levy) => set({ taxes: { ...o.taxes, levy } })} />
         <Field label="תקרת ההיטל שהיזם משלם (₪)">
@@ -110,7 +122,7 @@ export function OfferCheck({ offer: o, onChange, profile, terms, config }: Props
         <SideSelect label="מע״מ על שירותי הבנייה — משלם" value={o.taxes.vat} onChange={(vat) => set({ taxes: { ...o.taxes, vat } })} />
         {(['signing', 'permit', 'construction', 'delivery'] as const).map((k) => (
           <Field key={k} label={`תשלום ליזם — ${{ signing: 'בחתימה', permit: 'בהיתר', construction: 'במהלך הבנייה', delivery: 'במסירה' }[k]} (%)`}>
-            <input inputMode="decimal" value={pctOut(o.schedule[k])} onChange={(e) => set({ schedule: { ...o.schedule, [k]: pctIn(e.target.value) } })} />
+            <DraftInput value={o.schedule[k]} format={pctOut} parse={pctIn} onValue={(x) => set({ schedule: { ...o.schedule, [k]: x } })} />
           </Field>
         ))}
         <Field label="הלוואת מסים מהיזם">
@@ -126,7 +138,7 @@ export function OfferCheck({ offer: o, onChange, profile, terms, config }: Props
               <input inputMode="numeric" value={o.taxLoan.amountCap ?? ''} onChange={(e) => set({ taxLoan: { ...o.taxLoan, amountCap: num(e.target.value) } })} />
             </Field>
             <Field label="ריבית שנתית (%)">
-              <input inputMode="decimal" value={pctOut(o.taxLoan.annualRate)} onChange={(e) => set({ taxLoan: { ...o.taxLoan, annualRate: pctIn(e.target.value) } })} />
+              <DraftInput value={o.taxLoan.annualRate} format={pctOut} parse={pctIn} onValue={(annualRate) => set({ taxLoan: { ...o.taxLoan, annualRate } })} />
             </Field>
             <SideSelect label="הריבית על חשבון" value={o.taxLoan.interestPaidBy} onChange={(interestPaidBy) => set({ taxLoan: { ...o.taxLoan, interestPaidBy } })} />
           </>
@@ -138,10 +150,10 @@ export function OfferCheck({ offer: o, onChange, profile, terms, config }: Props
             <option value="none">אין ערבות</option>
           </select>
         </Field>
-        <Field label="הדירה שתקבלו מוגדרת בהצעה">
+        <Field label="מלאי הדירות מאושר בהצעה">
           <select value={triOut(o.inventory.confirmed)} onChange={(e) => set({ inventory: { ...o.inventory, confirmed: tri(e.target.value) } })}>
             <option value="">לא צוין</option>
-            <option value="yes">כן (גודל וקומה מוגדרים)</option>
+            <option value="yes">כן — גדלי הדירות מוגדרים (נבדקים גם מסלולי דירה בגודל אחר)</option>
             <option value="no">לא</option>
           </select>
         </Field>

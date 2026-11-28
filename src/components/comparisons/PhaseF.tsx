@@ -12,6 +12,7 @@ import { fingerprint } from '../../optimizer/contract';
 import { MAX_MEMBERS, planGroup, type GroupMember, type GroupResult, type MemberStatus } from '../../optimizer/group/collective';
 import { formatCompactCurrency, formatNumber } from '../../utils/format';
 import { GroupVisuals } from '../charts/outputs';
+import { DraftInput } from '../inputs/DraftInput';
 
 
 type Props = { result: DecisionResult; profile: UserProfile; terms: CommercialTerms; config: ProjectConfig };
@@ -236,7 +237,7 @@ export function GroupPlanner({ terms, config, lotId }: { terms: CommercialTerms;
               <tr key={i}>
                 <th>{m.label}</th>
                 <td>
-                  <input aria-label={`${m.label} — מ״ר`} inputMode="decimal" value={m.landAreaSqm} onChange={(e) => update(i, { landAreaSqm: num(e.target.value) ?? 0 })} />
+                  <DraftInput aria-label={`${m.label} — מ״ר`} value={m.landAreaSqm} format={(x) => (x === null ? '' : String(x))} parse={num} onValue={(x) => update(i, { landAreaSqm: x ?? 0 })} />
                 </td>
                 <td>
                   <input aria-label={`${m.label} — כסף פנוי`} inputMode="numeric" value={m.availableCapital ?? ''} onChange={(e) => update(i, { availableCapital: num(e.target.value) })} />

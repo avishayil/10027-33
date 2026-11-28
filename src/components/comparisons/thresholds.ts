@@ -9,6 +9,7 @@ export const KNOB_LABELS: Record<PriceKnob, string> = {
   revenue_share: 'אחוז התמורות מהכנסות המכירה',
   buyback_factor: 'פיצוי על חלק הדירה (ביחס לשווי שוק)',
   complementary_price: 'מחיר שתשלמו על זכויות משלימות',
+  peer_price: 'מחיר שבעלים אחרים במגרש ישלמו על הזכויות',
 };
 
 /** An annual rate to two decimals (7.97%). */

@@ -19,6 +19,7 @@ export type PartyId =
   | 'municipality'
   | 'buyer'
   | 'seller'
+  | 'other_owners'
   | 'service_providers';
 
 export interface BilateralEvent {
@@ -79,6 +80,7 @@ function sourceOf(e: LedgerEntry, plan: TransactionPlan, route: Candidate): Part
     case 'fraction_settlement':
       return plan.fractionSettled?.mode === 'cash' ? 'developer' : 'buyer';
     case 'sale_proceeds': {
+      if (e.counterparty) return e.counterparty === 'developer' ? 'developer' : e.counterparty === 'other_owners' ? 'other_owners' : 'buyer';
       const sale = route.legs.find((l) => l.kind === 'sell_rights');
       return sale && sale.kind === 'sell_rights' && sale.market === 'developer' ? 'developer' : 'buyer';
     }

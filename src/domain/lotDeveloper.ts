@@ -398,7 +398,9 @@ export function routeDelta(ctx: LotContext, plan: TransactionPlan, terms: Commer
   if (R <= 0) return { consideration, flows: [], revenue: 0, costs: 0, userPhysicalUnits: 0 };
   // Saleable area per simulation right of this owner (ownership share × the lot's saleable area).
   const areaPerRight = officialAreaPerRight(ctx);
-  const rights = R + plan.rightsPurchased;
+  // Rights sold to third parties (open market, other owners) stay in the lot with an ordinary owner: no change to the
+  // developer's books for them.
+  const rights = Math.max(0, R + plan.rightsPurchased - plan.rightsSoldToThirdParties);
   const H = horizonOf(config, plan);
   const f = new Flows(H);
   let revenue = 0;
@@ -439,7 +441,7 @@ export function routeDelta(ctx: LotContext, plan: TransactionPlan, terms: Commer
     } else if (e.payer === 'owner' && e.direction === 'out' && (e.category === 'completion_payment' || e.category === 'construction')) {
       f.add(e.month, exVat);
       revenue += exVat;
-    } else if (e.direction === 'in' && (e.category === 'sale_proceeds' || e.category === 'revenue_share')) {
+    } else if (e.direction === 'in' && ((e.category === 'sale_proceeds' && (e.counterparty ?? 'developer') === 'developer') || e.category === 'revenue_share')) {
       f.add(e.month, -e.amount);
       costs += e.amount;
     } else if (e.direction === 'in' && e.category === 'fraction_settlement' && plan.fractionSettled?.mode === 'cash') {

@@ -34,6 +34,8 @@ export const FAMILY_OF: Partial<Record<StrategyType, DealFamily>> = {
   S13: 'combination_paid',
   // Renting out the apartments of a combination route: a payment method for the same apartments when it has one.
   S14: 'combination_paid',
+  S15: 'cash',
+  S15C: 'combination_only',
 };
 
 export const FAMILY_LABELS: Record<DealFamily, string> = {

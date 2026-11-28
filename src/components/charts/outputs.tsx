@@ -22,9 +22,10 @@ export const DEST_COLORS: Record<RightsDestination, string> = {
   sold_developer: SERIES[1],
   sold_open_market: SERIES[2],
   sold_after_approval: SERIES[3],
-  built: SERIES[4],
-  revenue_share: SERIES[5],
-  held: SERIES[6],
+  sold_other_owners: SERIES[4],
+  built: SERIES[5],
+  revenue_share: SERIES[6],
+  held: SERIES[7],
 };
 
 /** Where every land right of the route goes — the parts add up to the entitlement (+ rights bought). */

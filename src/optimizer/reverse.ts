@@ -241,6 +241,7 @@ export function knobValue(config: ProjectConfig, knob: PriceKnob): number {
     case 'buyback_factor':
       return config.commercial.fractionCashSettlementFactor;
     case 'complementary_price':
+    case 'peer_price':
       return config.market.complementaryRightsPricePerSqm ?? config.market.postApprovalLandValuePerSqm;
   }
 }
@@ -258,6 +259,8 @@ export function withKnob(config: ProjectConfig, knob: PriceKnob, x: number): Pro
     case 'buyback_factor':
       return { ...config, commercial: { ...config.commercial, fractionCashSettlementFactor: x } };
     case 'complementary_price':
+    case 'peer_price':
+      // One price between owners in the lot, whichever side you are on.
       return { ...config, market: { ...config.market, complementaryRightsPricePerSqm: x } };
   }
 }
@@ -269,6 +272,7 @@ const KNOB_RANGE: Record<PriceKnob, [number, number]> = {
   revenue_share: [0, 1],
   buyback_factor: [0, 1.5],
   complementary_price: [0, 40000],
+  peer_price: [0, 40000],
 };
 
 /** Prices you receive must be at least the threshold; prices you pay at most. */
@@ -279,6 +283,7 @@ export const KNOB_DIRECTION: Record<PriceKnob, 'min' | 'max'> = {
   revenue_share: 'min',
   buyback_factor: 'min',
   complementary_price: 'max',
+  peer_price: 'min',
 };
 
 /**

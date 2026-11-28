@@ -69,6 +69,8 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
   const aptAtCompletion = apartmentValueAt(config, completion);
 
   let rightsSold = 0;
+
+  let rightsSoldToThirdParties = 0;
   let rightsPurchased = 0;
   let rightsInCombination = 0;
   let rightsInRevenueShare = 0;
@@ -111,11 +113,18 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
     if (payer === 'owner' && !extra.deferred && amount > 0)
       events.push({ month, amount: -amount, label, category, priceBasis, ...(extra.taxLoanEligible ? { taxLoanEligible: true } : {}) });
   };
-  const inflow = (month: number, amount: number, label: string, category: LedgerEntry['category']) => {
+  const inflow = (month: number, amount: number, label: string, category: LedgerEntry['category'], counterparty?: LedgerEntry['counterparty']) => {
     if (amount <= 0) return;
     const priceBasis = priceBasisOf(category);
-    ledger.push({ category, label, amount, direction: 'in', month, payer: 'owner', priceBasis });
+    ledger.push({ category, label, amount, direction: 'in', month, payer: 'owner', priceBasis, ...(counterparty ? { counterparty } : {}) });
     events.push({ month, amount, label, category, priceBasis });
+  };
+  // A completion payment: a share at the permit and the rest at delivery (50/50 unless an offer says otherwise).
+  const permitShare = Math.min(1, Math.max(0, config.commercial.offer.completionPermitShare ?? 0.5));
+  const completionPayments = (price: number, label: string) => {
+    const pct = (x: number) => `${Math.round(x * 100)}%`;
+    out(permit, price * permitShare, `${label} (${pct(permitShare)} בהיתר)`, 'completion_payment');
+    out(completion, price * (1 - permitShare), permitShare > 0 ? `${label} (יתרה במסירה)` : `${label} (במסירה)`, 'completion_payment');
   };
   const addCg = (t: { used: number; low: number; high: number }) => {
     cgRange.low += t.low;
@@ -163,10 +172,22 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
       case 'sell_rights': {
         if (leg.rights <= 0) break;
         rightsSold += leg.rights;
-        if (leg.market === 'post_approval') {
+        if (leg.market === 'open_market' || leg.market === 'other_owners' || leg.market === 'post_approval') rightsSoldToThirdParties += leg.rights;
+        if (leg.market === 'other_owners') {
+          // To other owners in the lot, at signing, at the price between owners (unknown — a scenario; the route only
+          // shows the price it needs). Bought before approval, the buyer bears the levy on them (as when you buy).
+          const gross = leg.rights * info.sqmPerRight * (config.market.complementaryRightsPricePerSqm ?? config.market.postApprovalLandValuePerSqm);
+          inflow(0, gross, 'מכירת זכויות לבעלים אחרים במגרש', 'sale_proceeds', 'other_owners');
+          const costs = gross * costRate;
+          out(0, costs, 'עלויות עסקה', 'transaction_costs', 'owner', { saleRelated: true });
+          out(0, 0, 'היטל השבחה — עובר לקונה (בעלים אחר, לפני אישור)', 'betterment_levy', 'buyer', { rightsPortion: leg.rights, saleRelated: true });
+          out(0, gross * buyerPurchaseTax, 'מס רכישה — על הקונה', 'purchase_tax', 'buyer');
+          const tax = capitalGainsReserve({ consideration: gross, deductibleCosts: costs, deductibleLevy: 0, rightsPortion: leg.rights, info, profile, config });
+          out(0, addCg(tax), 'מס שבח (רזרבה)', 'capital_gains_tax', 'owner', { range: { low: tax.low, high: tax.high }, saleRelated: true });
+        } else if (leg.market === 'post_approval') {
           // Wait for approval, then sell on the open market (independent of developer offers).
           const gross = leg.rights * info.sqmPerRight * config.market.postApprovalLandValuePerSqm;
-          inflow(approval, gross, 'מכירה בשוק אחרי אישור התכנית', 'sale_proceeds');
+          inflow(approval, gross, 'מכירה בשוק אחרי אישור התכנית', 'sale_proceeds', 'market');
           const costs = gross * costRate;
           const levy = leg.rights * levyUnit;
           out(approval, costs, 'עלויות עסקה', 'transaction_costs', 'owner', { saleRelated: true });
@@ -176,7 +197,7 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
         } else if (leg.market === 'open_market') {
           // Sale before planning approval: no levy has arisen yet — the buyer inherits it (priced in).
           const gross = immediateRightsPrice(leg.rights, info, config);
-          inflow(0, gross, 'מכירה מיידית בשוק הפתוח', 'sale_proceeds');
+          inflow(0, gross, 'מכירה מיידית בשוק הפתוח', 'sale_proceeds', 'market');
           const costs = gross * costRate;
           out(0, costs, 'עלויות עסקה', 'transaction_costs', 'owner', { saleRelated: true });
           out(0, 0, 'היטל השבחה — עובר לקונה (מכירה לפני אישור)', 'betterment_levy', 'buyer', { rightsPortion: leg.rights, saleRelated: true });
@@ -185,7 +206,7 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
         } else {
           // Sale to a developer, conditional on plan approval: payment, levy and tax at approval or later.
           const gross = developerRightsPrice(leg.rights, info, config);
-          inflow(devPayMonth, gross, 'תמורה ממכירת זכויות ליזם (אחרי אישור התכנית)', 'sale_proceeds');
+          inflow(devPayMonth, gross, 'תמורה ממכירת זכויות ליזם (אחרי אישור התכנית)', 'sale_proceeds', 'developer');
           const costs = gross * costRate;
           const levy = leg.rights * levyUnit;
           out(devPayMonth, costs, 'עלויות עסקה', 'transaction_costs', 'owner', { saleRelated: true });
@@ -240,8 +261,7 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
         if (leg.apartmentEquivalents <= 0) break;
         retainedEq += leg.apartmentEquivalents;
         const price = leg.apartmentEquivalents * aptToday * config.commercial.completionPriceFactor;
-        out(permit, price / 2, 'תשלום השלמה ליזם (50%)', 'completion_payment');
-        out(completion, price / 2, 'תשלום השלמה ליזם (יתרה)', 'completion_payment');
+        completionPayments(price, 'תשלום השלמה ליזם');
         // Classification depends on the contract; the rate depends on whether it will be the only home. With more
         // than one apartment in the plan, the completed one is an additional home whatever the household owns today.
         const pt = config.taxation.completionPurchaseTax;
@@ -376,8 +396,7 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
     const gap = mixValue - retainedEq;
     if (gap > 1e-9) {
       const price = gap * aptToday * config.commercial.completionPriceFactor;
-      out(permit, price / 2, `תשלום השלמה לתמהיל הדירות (50%)`, 'completion_payment');
-      out(completion, price / 2, `תשלום השלמה לתמהיל הדירות (יתרה)`, 'completion_payment');
+      completionPayments(price, 'תשלום השלמה לתמהיל הדירות');
       const pt = config.taxation.completionPurchaseTax;
       // With more than one apartment the completed share is an additional home whatever the household owns today.
       const rate = profile.soleHome === true && types.length === 1 ? pt.soleHome : pt.additionalHome;
@@ -415,8 +434,7 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
     const gap = tierEq - fractionalShare;
     if (gap > 1e-9) {
       const price = gap * aptToday * config.commercial.completionPriceFactor;
-      out(permit, price / 2, `תשלום השלמה לדירת ${tierSize} מ״ר (50%)`, 'completion_payment');
-      out(completion, price / 2, `תשלום השלמה לדירת ${tierSize} מ״ר (יתרה)`, 'completion_payment');
+      completionPayments(price, `תשלום השלמה לדירת ${tierSize} מ״ר`);
       const pt = config.taxation.completionPurchaseTax;
       // The upgraded apartment is the only home only if the plan has no other whole apartment.
       const rate = profile.soleHome === true && wholeApartmentsRetained === 0 ? pt.soleHome : pt.additionalHome;
@@ -479,6 +497,7 @@ export function buildTransactionPlan(candidate: Candidate, ctx: PlanContext): Tr
     events,
     ledger,
     rightsSold,
+    rightsSoldToThirdParties,
     rightsPurchased,
     rightsInCombination,
     rightsInRevenueShare,

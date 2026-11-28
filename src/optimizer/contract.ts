@@ -26,7 +26,7 @@ export interface ContractTerms {
   arrangement: TaxArrangement;
   combinationPct: number;
   markup: number;
-  offer: { levyCap: number | null; developerPaysTaxLoanInterest: boolean };
+  offer: ProjectConfig['commercial']['offer'];
   funding: ContractFunding;
 }
 
@@ -161,7 +161,7 @@ function configHash(c: ProjectConfig): string {
 export function evidenceIdsOf(c: Candidate): string[] {
   const knobs = new Set<PriceKnob | 'allocation_tables_106b'>(['allocation_tables_106b']);
   for (const l of c.legs) {
-    if (l.kind === 'sell_rights') knobs.add(l.market === 'developer' ? 'developer_price' : l.market === 'post_approval' ? 'post_approval_price' : 'immediate_price');
+    if (l.kind === 'sell_rights') knobs.add(l.market === 'developer' ? 'developer_price' : l.market === 'post_approval' ? 'post_approval_price' : l.market === 'other_owners' ? 'peer_price' : 'immediate_price');
     if (l.kind === 'revenue_share') knobs.add('revenue_share');
     if (l.kind === 'buy_rights') knobs.add('complementary_price');
     if (l.kind === 'settle_fraction_cash') knobs.add('buyback_factor');
@@ -210,7 +210,7 @@ function toSnapshot(r: StrategyResult, results: StrategyResult[], profile: UserP
   let reason: string | null = null;
   if (!hardOk(r)) [code, reason] = r.assessment.affordability === 'unknown' ? ['missing_info', 'חסר מידע (הון / החזר)'] : ['unfunded', 'לא ניתן לממן'];
   else if (r.priceDependency) [code, reason] = ['price', 'תלוי במחיר שלא ידוע'];
-  else if (needsInventory(r.candidate)) [code, reason] = ['inventory', 'תלוי במלאי דירות שלא אושר'];
+  else if (needsInventory(r.candidate) && !k.offer.inventoryConfirmed) [code, reason] = ['inventory', 'תלוי במלאי דירות שלא אושר'];
   else if (r.assessment.commercial === 'negotiable') [code, reason] = ['policy', 'היזם לא צפוי להציע (מדיניות שירותי בנייה)'];
   else {
     reason = goalReason(profile.goal, r, results);

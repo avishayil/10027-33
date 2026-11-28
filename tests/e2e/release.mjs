@@ -3,7 +3,7 @@
  *  - the wizard can be completed with the keyboard only; the document is RTL Hebrew;
  *  - no serious or critical accessibility violations (axe, WCAG 2 A/AA) in the wizard, the summary and the advanced view;
  *  - print shows the snapshot header and the report and hides the controls; print is disabled while recalculating;
- *  - the actual-offer check sends nothing and stores nothing; "forget" removes every app key;
+ *  - the actual-offer panel works with the keyboard only; it sends nothing and stores nothing; "forget" removes every app key;
  *  - the shared-device warning is shown before saving;
  *  - timings at 4× CPU slowdown against the proposed budgets (reported; fails only far beyond them).
  * Usage: node tests/e2e/release.mjs   (E2E_DIST, E2E_BASE as for privacy.mjs; E2E_PERF_OUT=<file> writes timings)
@@ -107,8 +107,34 @@ const overflowing = await page.evaluate(() => [...document.querySelectorAll('fig
 if (overflowing.length) failures.push(`charts overflow: ${overflowing.join(', ')}`);
 const before = requests.length;
 const offer = page.locator('section[aria-labelledby="offer-title"]');
-await offer.getByLabel('אחוז קומבינציה (%)').fill('41.5');
-await offer.getByRole('columnheader', { name: 'לפי ההצעה' }).waitFor({ timeout: 15_000 });
+// Keyboard: from the panel's heading, Tab to the fields, type a decimal %, and choose the VAT payer.
+const tabToLabel = async (text, what, max = 40) => {
+  for (let i = 0; i < max; i += 1) {
+    await page.keyboard.press('Tab');
+    const hit = await page.evaluate((t) => {
+      const a = document.activeElement;
+      return !!a && !!a.closest('section[aria-labelledby="offer-title"]') && (a.closest('label')?.textContent ?? a.getAttribute('aria-label') ?? '').includes(t);
+    }, text);
+    if (hit) return true;
+  }
+  failures.push(`keyboard: could not reach ${what} in the offer panel with Tab`);
+  return false;
+};
+await page.evaluate(() => {
+  const h = document.getElementById('offer-title');
+  h.setAttribute('tabindex', '-1');
+  h.focus();
+});
+if (await tabToLabel('אחוז קומבינציה', 'the combination %')) await page.keyboard.type('41.5');
+// The select is reached with Tab; the option is picked on the focused element (headless Chromium on macOS cannot drive
+// a native select list with synthetic arrow keys or Hebrew type-ahead).
+if (await tabToLabel('מע״מ על שירותי הבנייה', 'the VAT payer')) await page.locator(':focus').selectOption('owner');
+const typed = await offer.getByLabel('אחוז קומבינציה (%)').inputValue();
+if (typed !== '41.5') failures.push(`keyboard: typing 41.5 in the offer's combination % shows "${typed}"`);
+await offer.getByRole('columnheader', { name: 'לפי ההצעה' }).waitFor({ timeout: 15_000 }).catch(() => failures.push('keyboard: the offer comparison did not appear after typing'));
+const vatChosen = await offer.getByLabel('מע״מ על שירותי הבנייה — משלם').inputValue();
+if (vatChosen !== 'owner') failures.push(`keyboard: VAT payer select not set (value "${vatChosen}")`);
+if (await offer.getByText('מי משלם את המע״מ על שירותי הבנייה שאתם מקבלים?').count()) failures.push('offer: the VAT question is still listed after the payer was entered');
 await page.waitForTimeout(300);
 if (requests.length > before) failures.push(`offer check triggered requests: ${requests.slice(before).join(', ')}`);
 const stored = await page.evaluate(() => Object.keys(localStorage).map((k) => `${k}=${localStorage.getItem(k)}`).join('\n'));

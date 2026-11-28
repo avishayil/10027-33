@@ -22,7 +22,8 @@ export interface ActualOffer {
   combinationPct: number | null;
   markup: number | null;
   construction: { pricePerSqm: number | null; areaBasis: 'licensed' | 'door_to_door' | null };
-  completion: { pricePerSqm: number | null };
+  /** Price per m², and the share due at the permit (the rest at delivery; 0 = all at delivery). */
+  completion: { pricePerSqm: number | null; permitShare: number | null };
   taxes: { levy: Side | null; capitalGains: Side | null; vat: Side | null; levyCap: number | null };
   /** Shares of the owner's construction payments: at signing, at the permit, during construction, at delivery. */
   schedule: { signing: number | null; permit: number | null; construction: number | null; delivery: number | null };
@@ -39,7 +40,7 @@ export const EMPTY_OFFER: ActualOffer = {
   combinationPct: null,
   markup: null,
   construction: { pricePerSqm: null, areaBasis: null },
-  completion: { pricePerSqm: null },
+  completion: { pricePerSqm: null, permitShare: null },
   taxes: { levy: null, capitalGains: null, vat: null, levyCap: null },
   schedule: { signing: null, permit: null, construction: null, delivery: null },
   taxLoan: { offered: null, amountCap: null, annualRate: null, interestPaidBy: null },
@@ -129,10 +130,10 @@ export function offerContract(base: ProjectConfig, current: CommercialTerms, o: 
   else miss('taxes.levy', 'מי משלם את היטל ההשבחה', 'מי משלם את היטל ההשבחה — ועד איזה סכום?');
   if (o.taxes.capitalGains) entered.push('taxes.capitalGains');
   else miss('taxes.capitalGains', 'מי משלם את מס השבח', 'מי משלם את מס השבח על הזכויות שעוברות ליזם? (שאלה גם ליועץ מס)');
-  const vatOf = (a: TaxArrangement): Side => (ARRANGEMENT_PAYERS[a].servicesVat === 'developer' ? 'developer' : 'owner');
+  // The VAT payer the offer names is modelled as such (overrides the arrangement's template).
+  const servicesVatPayer: Side | null = o.taxes.vat ?? null;
   if (o.taxes.vat) {
     entered.push('taxes.vat');
-    if (o.taxes.vat !== vatOf(arrangement)) warnings.push(`מע״מ על שירותי הבנייה: לפי ההצעה משלם ${o.taxes.vat === 'developer' ? 'היזם' : 'אתם'}, והחישוב לפי התבנית (${vatOf(arrangement) === 'developer' ? 'היזם' : 'אתם'}) — לבדוק מול יועץ מס.`);
   } else miss('taxes.vat', 'מי משלם מע״מ על שירותי הבנייה', 'מי משלם את המע״מ על שירותי הבנייה שאתם מקבלים?');
   let levyCap: number | null = base.commercial.offer.levyCap;
   if (o.taxes.levyCap !== null) {
@@ -168,7 +169,15 @@ export function offerContract(base: ProjectConfig, current: CommercialTerms, o: 
       completionPriceFactor = o.completion.pricePerSqm / base.market.apartmentValuePerSqm;
       entered.push('completion.pricePerSqm');
     }
-  } else miss('completion.pricePerSqm', 'מחיר השלמה לדירה שלמה', 'אם תרצו להשלים לדירה שלמה: מה המחיר למ״ר, ומתי משלמים?');
+  } else miss('completion.pricePerSqm', 'מחיר השלמה לדירה שלמה', 'אם תרצו להשלים לדירה שלמה: מה המחיר למ״ר?');
+  let completionPermitShare: number | null = base.commercial.offer.completionPermitShare ?? null;
+  if (o.completion.permitShare !== null) {
+    if (!(Number.isFinite(o.completion.permitShare) && o.completion.permitShare >= 0 && o.completion.permitShare <= 1)) errors.push('מועד תשלום ההשלמה: החלק בהיתר חייב להיות בין 0% ל-100%.');
+    else {
+      completionPermitShare = o.completion.permitShare;
+      entered.push('completion.permitShare');
+    }
+  } else miss('completion.permitShare', 'מועד תשלום ההשלמה', 'מתי משלמים את תשלום ההשלמה — בהיתר, במסירה, או בחלוקה?');
 
   // Payment schedule.
   let schedule: PaymentMilestone[] = base.construction.schedule;
@@ -229,7 +238,7 @@ export function offerContract(base: ProjectConfig, current: CommercialTerms, o: 
   if (o.option.fee !== null) entered.push('option.fee');
 
   const terms: CommercialTerms = { combinationPct, developerMarkup: markup };
-  const k: ContractTerms = { arrangement, combinationPct, markup, offer: { levyCap, developerPaysTaxLoanInterest }, funding };
+  const k: ContractTerms = { arrangement, combinationPct, markup, offer: { levyCap, developerPaysTaxLoanInterest, servicesVatPayer, inventoryConfirmed: o.inventory.confirmed === true, completionPermitShare }, funding };
   const cfg0 = contractConfig(base, k);
   const config: ProjectConfig = {
     ...cfg0,
@@ -306,7 +315,7 @@ export function checkOffer(profile: UserProfile, base: ProjectConfig, current: C
   // inventory (a scenario price must never pick "the offer's route"); only then any route.
   const byValue = (xs: ContractSnapshot[]) => [...xs].sort((a, b) => b.owner.value - a.owner.value)[0] ?? null;
   const pick = (xs: ContractSnapshot[]) =>
-    byValue(xs.filter((s) => s.owner.accepts)) ?? byValue(xs.filter((s) => !s.result.priceDependency && !needsInventory(s.route))) ?? byValue(xs);
+    byValue(xs.filter((s) => s.owner.accepts)) ?? byValue(xs.filter((s) => !s.result.priceDependency && (terms.k.offer.inventoryConfirmed || !needsInventory(s.route)))) ?? byValue(xs);
   const offerRoute = pick(offerSnaps);
   const baseRoute = offerRoute ? (baseSnaps.find((s) => s.routeId === offerRoute.routeId) ?? null) : null;
   const failure = (s: ContractSnapshot | null, guaranteed: boolean) => (s ? (guaranteed ? s.result.developerFailure.protected : s.result.developerFailure.unprotected) : null);

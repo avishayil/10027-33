@@ -113,6 +113,7 @@ export function priceDependencyOf(
     if (leg.kind === 'sell_rights' && leg.market === 'post_approval') k = 'post_approval_price';
     if (leg.kind === 'sell_rights' && leg.market === 'open_market') k = 'immediate_price';
     if (leg.kind === 'buy_rights') k = 'complementary_price';
+    if (leg.kind === 'sell_rights' && leg.market === 'other_owners') k = 'peer_price';
     if (leg.kind === 'revenue_share') k = 'revenue_share';
     if (k && !known(k)) return k;
   }
