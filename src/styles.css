@@ -5617,3 +5617,6 @@ td .risk-meter {
     display: none !important;
   }
 }
+.variant-kind {
+  color: var(--primary);
+}

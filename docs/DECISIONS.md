@@ -180,7 +180,7 @@
     ליזם" (any route that ends with whole apartments by paying the developer — completion at market price S06,
     construction services on land kept out of the combination S11, or selling part and paying for building
     S03/S05/S07/S08/S10), "קומבינציה בלבד, בלי תשלום" (S02/S02C/S02P), cash (S01/S09/S01M) and revenue share (S04).
-    The ways to pay for the same apartments are shown on one card: the best as the main route, and up to two other
+    The ways to pay for the same apartments are shown on one card: the best as the main route, and up to three other
     payment methods with their mortgage, risk level and how much more or less they leave at the end (omitted when
     the comparison rests on an unverified price). Replaces the split in #57, which showed completion and construction
     services as two different deals when, for a small holding, both are "combination + a payment to the developer".
@@ -716,4 +716,9 @@ Owner decisions this iteration: the entitlement is the official allocation share
      it, "מחיקת התשובות השמורות" removes it, so the guide returns. The header button replays the tour for the current
      screen. Keyboard: Esc, ← / → (RTL), Tab kept in the card; the element is scrolled so it and the card fit; on
      phones the card docks to the bottom and the spotlight is clipped for tall elements. tests/e2e/tour.mjs covers it.
-
+181. **Construction services, named and always shown** (owner feedback: "is שירותי בנייה even available?"). They stay
+     inside the "combination + payment" card (decision 59 is kept),
+     but the card is now named "קומבינציה + תשלום ליזם (כולל שירותי בנייה)", its alternatives list shows up to three
+     ways and always includes a services way when one is feasible (`SERVICES_TYPES`, tested at 83.5 m²), each marked
+     "שירותי בנייה" and named in plain words. Pure services routes need the developer's price per m², so with a small
+     amount of equity they can still be infeasible; they are not forced in that case.

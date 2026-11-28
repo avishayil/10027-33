@@ -39,7 +39,7 @@ export const FAMILY_OF: Partial<Record<StrategyType, DealFamily>> = {
 };
 
 export const FAMILY_LABELS: Record<DealFamily, string> = {
-  combination_paid: 'קומבינציה + תשלום ליזם',
+  combination_paid: 'קומבינציה + תשלום ליזם (כולל שירותי בנייה)',
   combination_only: 'קומבינציה בלבד, בלי תשלום',
   cash: 'עסקת מזומן',
   revenue_share: 'עסקת תמורות',
@@ -48,12 +48,12 @@ export const FAMILY_LABELS: Record<DealFamily, string> = {
 /** How the owner pays for the missing part of the apartment — the variants inside combination_paid. */
 export const PAYMENT_METHOD: Partial<Record<StrategyType, string>> = {
   S06: 'השלמה במחיר שוק',
-  S11: 'שירותי בנייה על חלק מהקרקע',
-  S03: 'מכירת היתרה ושירותי בנייה',
-  S05: 'מכירה חלקית ושירותי בנייה',
-  S07: 'שירותי בנייה ומכירת דירה במסירה',
-  S08: 'שירותי בנייה והשכרה',
-  S10: 'קניית זכויות ושירותי בנייה',
+  S11: 'קומבינציה על רוב הקרקע, ובנייה בתשלום על השאר',
+  S03: 'בונים בתשלום, ומוכרים ליזם את מה שנשאר',
+  S05: 'מוכרים חלק מהזכויות, ובכסף בונים בתשלום',
+  S07: 'בונים בתשלום, ומוכרים דירה במסירה',
+  S08: 'בונים בתשלום, ומשכירים',
+  S10: 'קונים זכויות משכנים, ובונים בתשלום',
   S13: 'השלמה לדירה בגודל אחר (תלוי במלאי)',
   S14: 'עם השכרת הדירות (השכירות עוזרת בהחזר)',
 };
@@ -141,9 +141,18 @@ export function priorityRoutes(result: DecisionResult, goal: Goal = 'balanced'):
         // Renting the apartments out (S14) is a use of them, not another way to pay for them.
         .filter((o) => o.p.family === p.family && o.p.r.strategyType !== 'S14' && o.p.r.metrics.wholeApartments === p.r.metrics.wholeApartments)
         .sort((a, b) => better(a.key, b.key))
-        .filter((o) => (seen.has(o.p.r.strategyType) ? false : (seen.add(o.p.r.strategyType), true)))
-        .slice(0, 2)
-        .map((o) => o.p);
-      return { ...p, variants };
+        .filter((o) => (seen.has(o.p.r.strategyType) ? false : (seen.add(o.p.r.strategyType), true)));
+      // Up to three; when a construction-services way exists, at least one of them is shown (it is the cheapest way to
+      // a whole apartment for many owners, and easy to miss).
+      const picked = variants.slice(0, 3);
+      const svc = (o: (typeof variants)[number]) => SERVICES_TYPES.has(o.p.r.strategyType);
+      if (!SERVICES_TYPES.has(p.r.strategyType) && !picked.some(svc)) {
+        const firstSvc = variants.find(svc);
+        if (firstSvc) picked.splice(Math.min(picked.length, 2), picked.length >= 3 ? 1 : 0, firstSvc);
+      }
+      return { ...p, variants: picked.map((o) => o.p) };
     });
 }
+
+/** Routes where the owner pays the developer to build (construction services), alone or with a combination. */
+export const SERVICES_TYPES: ReadonlySet<StrategyType> = new Set<StrategyType>(['S03', 'S05', 'S07', 'S08', 'S10', 'S11']);

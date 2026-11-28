@@ -16,7 +16,7 @@ import { whenText } from '../charts/Timeline';
 import { StatusPill } from './RouteVisuals';
 
 export const FAMILY_SHORT: Record<DealFamily, string> = {
-  combination_paid: 'קומבינציה + תשלום',
+  combination_paid: 'קומבינציה + תשלום / שירותי בנייה',
   combination_only: 'קומבינציה בלבד',
   cash: 'מכירה במזומן',
   revenue_share: 'תמורות',

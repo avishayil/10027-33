@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROJECT_CONFIG as C } from '../../src/data/config';
 import { analyzeProfile } from '../../src/optimizer/analyze';
-import { FAMILY_OF, priorityRoutes } from '../../src/optimizer/families';
+import { FAMILY_OF, priorityRoutes, SERVICES_TYPES } from '../../src/optimizer/families';
 import type { Goal } from '../../src/domain/types';
 import { TERMS, profile } from '../fixtures/profiles';
 
@@ -60,5 +60,15 @@ describe('a smaller whole apartment is shown when it is the best way to one (rev
     const card = priorityRoutes(d, 'balanced').find((x) => x.family === 'combination_paid')!;
     const types = [card.r.strategyType, ...card.variants.map((v) => v.r.strategyType)];
     expect(types).toContain('S13');
+  });
+});
+
+describe('construction services are visible (owner feedback)', () => {
+  it('83.5 m², ₪1M: the combination + payment card lists a construction-services way to the same apartment', () => {
+    const d = analyzeProfile(profile({ landAreaSqm: 83.5, availableCapital: 1_000_000, maxMonthlyRepayment: 8000 }), TERMS, C);
+    const card = priorityRoutes(d, 'balanced').find((x) => x.family === 'combination_paid')!;
+    const types = [card.r.strategyType, ...card.variants.map((v) => v.r.strategyType)];
+    expect(types.some((t) => SERVICES_TYPES.has(t))).toBe(true);
+    expect(card.variants.length).toBeLessThanOrEqual(3);
   });
 });

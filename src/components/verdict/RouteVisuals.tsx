@@ -7,7 +7,7 @@ import { CaretDown, CheckCircle, Handshake, LockSimple, Question, XCircle } from
 import { useId } from 'react';
 import type { DecisionResult, ProjectConfig, StrategyResult } from '../../domain/types';
 import { debtLabel, RISK_LABELS, riskLevel, strategyTitle } from '../../optimizer/explain';
-import { FAMILY_LABELS, PAYMENT_METHOD, type PriorityRoute, type RouteOption } from '../../optimizer/families';
+import { FAMILY_LABELS, PAYMENT_METHOD, SERVICES_TYPES, type PriorityRoute, type RouteOption } from '../../optimizer/families';
 import { routeMilestones } from '../../optimizer/milestones';
 import { dealFlow, giveGet, outcomeOf, pocketItems, type FundingNeed, type PocketId } from '../../optimizer/visuals';
 import { Term } from '../Term';
@@ -142,7 +142,9 @@ function Variants({ main, variants, statusOf }: { main: RouteOption; variants: R
   if (!variants.length) return null;
   return (
     <div className="variants">
-      <p className="variants-title">דרכים אחרות לשלם על אותה דירה</p>
+      <p className="variants-title">
+        דרכים אחרות להגיע לאותה דירה — כולל <Term id="construction_services" />
+      </p>
       <ul>
         {variants.map((v) => {
           const r = v.r;
@@ -151,7 +153,10 @@ function Variants({ main, variants, statusOf }: { main: RouteOption; variants: R
           return (
             <li key={r.id} className="variant">
               <div className="variant-head">
-                <strong>{PAYMENT_METHOD[r.strategyType] ?? strategyTitle(r)}</strong>
+                <strong>
+                  {SERVICES_TYPES.has(r.strategyType) && <span className="variant-kind">שירותי בנייה · </span>}
+                  {PAYMENT_METHOD[r.strategyType] ?? strategyTitle(r)}
+                </strong>
                 <StatusPill p={v} />
               </div>
               {status && <p className="variant-note">{status}</p>}

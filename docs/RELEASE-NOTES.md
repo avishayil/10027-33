@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.0.0-rc.12 (2026-11-28) — construction services, named clearly
+
+**For owners**
+- **Construction services ("שירותי בנייה") are easier to find.** They were already part of the results, inside the
+  "combination + payment to the developer" option. That option is now called "קומבינציה + תשלום ליזם (כולל שירותי
+  בנייה)". When a construction-services way gets you the same apartment, it is always listed under "other ways to
+  get the same apartment", marked "שירותי בנייה", with a plain name (for example "בונים בתשלום, ומוכרים ליזם את מה
+  שנשאר").
+
 ## 1.0.0-rc.11 (2026-11-28) — a live guide
 
 **For owners**
