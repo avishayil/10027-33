@@ -52,6 +52,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
   const focused = await page.evaluate(() => document.activeElement?.classList.contains('wizard-title'));
   if (!focused) failures.push(`${viewport.width}px: focus did not move to the wizard step heading`);
   await shot('w1-land');
+  // The land step also asks what the land cost: blocked until a price or "don't know" is given.
+  await next();
+  if (!(await page.locator('.wizard .field-error').isVisible())) failures.push(`${viewport.width}px: missing purchase price was not blocked`);
+  await page.getByLabel('כמה שילמתם על הקרקע כשנרכשה (₪, סה״כ)?').fill('150000');
+  await page.getByLabel('באיזו שנה נרכשה?').fill('2005');
+  if (!(await page.getByText('מחיר הרכישה במחירי היום (צמוד למדד)').isVisible())) failures.push(`${viewport.width}px: indexed purchase price not shown`);
+  await shot('w1b-land-purchase');
   await next();
   // Capital is required — an empty answer is blocked with a message.
   await next();
@@ -69,16 +76,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
   await next();
   if (!(await page.locator('.wizard .field-error').isVisible())) failures.push(`${viewport.width}px: unanswered tax step was not blocked`);
   await page.getByText('כן, דירה יחידה').click();
-  await page.getByLabel('כמה שילמתם על הקרקע כשנרכשה (₪, סה״כ)?').fill('150000');
-  await page.getByLabel('באיזו שנה נרכשה?').fill('2005');
-  if (!(await page.getByText('מחיר הרכישה במחירי היום (צמוד למדד)').isVisible())) failures.push(`${viewport.width}px: indexed purchase price not shown`);
   await shot('w4b-tax');
   await next();
-  await page.locator('.ack input').check();
-  await page.getByLabel('אחוז קומבינציה').fill('0.4');
-  await shot('w5-terms');
+  // No terms step: the summary follows, with one required checkbox (the estimate + saving in this browser).
+  if (await page.getByLabel('אחוז קומבינציה').count()) failures.push(`${viewport.width}px: terms sliders shown in the wizard`);
   await next();
-  // Saving is opt-in (unchecked by default).
+  if (!(await page.locator('.wizard .field-error').isVisible())) failures.push(`${viewport.width}px: unticked summary checkbox was not blocked`);
   await page.getByLabel(/לשמור את התשובות/).check();
   await shot('w6-summary');
   await next();

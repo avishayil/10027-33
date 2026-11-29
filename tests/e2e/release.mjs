@@ -65,6 +65,8 @@ const submit = '.wizard-actions button[type=submit]';
 const step = async (title) => (await page.locator('.wizard-title').textContent())?.includes(title);
 await tabTo(submit, 'next (welcome)');
 await page.keyboard.press('Enter');
+// Land step by keyboard: "don't know" for the purchase price.
+if (await tabTo('[aria-label="תשובות אחרות"] button', 'the "don\'t know" purchase price')) await page.keyboard.press('Enter');
 await tabTo(submit, 'next (land)');
 await page.keyboard.press('Enter');
 if (await tabTo('input', 'capital input')) await page.keyboard.type('350000');
@@ -74,17 +76,13 @@ await page.keyboard.press('Enter');
 if (await tabTo('input[type=radio]', 'a goal')) await page.keyboard.press('Space');
 await tabTo(submit, 'next (goal)');
 await page.keyboard.press('Enter');
-// Tax step by keyboard: the only-home answer and "don't know" for the purchase price.
+// Tax step by keyboard: the only-home answer.
 if (await tabTo('input[type=radio]', 'the only-home answer')) await page.keyboard.press('Space');
-if (await tabTo('.chip-row button', 'the "don\'t know" purchase price')) await page.keyboard.press('Enter');
 await tabTo(submit, 'next (tax)');
 await page.keyboard.press('Enter');
-if (await tabTo('.ack input', 'the acknowledgement')) await page.keyboard.press('Space');
-await tabTo(submit, 'next (terms)');
-await page.keyboard.press('Enter');
-// Summary: the shared-device warning before the save box is used.
+// Summary: the shared-device warning before the one checkbox (the estimate + saving) is used.
 if (!(await page.locator('.shared-device-warning').isVisible())) failures.push('shared-device warning not shown at the save box');
-if (await tabTo('.ack input', 'the save box')) await page.keyboard.press('Space');
+if (await tabTo('.ack input', 'the summary checkbox')) await page.keyboard.press('Space');
 await tabTo(submit, 'finish');
 await page.keyboard.press('Enter');
 try {
@@ -104,11 +102,17 @@ const badNumbers = async (where) => {
   if (bad.length) failures.push(`numbers (${where}): ${[...new Set(bad)].slice(0, 5).join(' | ')}`);
 };
 await badNumbers('summary');
-// Guided results: each option on its own step (the direction first, fully open, with where all its rights go, its
-// money timeline and its risk factors), then all options together as an accordion — one open at a time.
-const tourChecks = async (card, where) => {
-  if (!(await card.locator('figure.viz[aria-label="לאן הולכות הזכויות"]').isVisible())) failures.push(`${where}: no rights chart`);
+// Guided results: each option on its own step (the direction first, fully open, with its numbers, its money timeline
+// and its risk factors), then all options together as an accordion — one open at a time. The breakdowns (where the
+// rights go, give vs get) are in the advanced view only; "other ways to the same apartment" is gone.
+const tourChecks = async (card, where, detailed = false) => {
+  const rights = await card.locator('figure.viz[aria-label="לאן הולכות הזכויות"]').isVisible();
+  if (detailed && !rights) failures.push(`${where}: no rights chart`);
+  if (!detailed && rights) failures.push(`${where}: rights chart shown in the simple view`);
+  if (!detailed && (await card.locator('[data-tour="give-get"]').count())) failures.push(`${where}: give/get shown in the simple view`);
+  if (await card.locator('.variants').count()) failures.push(`${where}: "other ways" variants shown`);
   if (!(await card.locator('.milestones').isVisible())) failures.push(`${where}: no money timeline`);
+  if (await card.locator('.milestones-compact').count()) failures.push(`${where}: a different (compact) money timeline`);
   if (!(await card.locator('.risk-meter').first().isVisible())) failures.push(`${where}: no risk meter`);
   await badNumbers(where);
 };
@@ -147,7 +151,7 @@ const allOptionsChecks = async () => {
     const card = cards.nth(k);
     const toggle = card.locator('button.route-toggle');
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-    await tourChecks(card, `all options, card ${k + 1}`);
+    await tourChecks(card, `all options, card ${k + 1}`, true);
     if ((await openCount()) !== 1) failures.push(`all options: opening card ${k + 1} left ${await openCount()} open`);
   }
   await st.locator('.rs-btn').first().click();

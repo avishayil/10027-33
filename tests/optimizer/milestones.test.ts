@@ -7,6 +7,9 @@ import { describe, expect, it } from 'vitest';
 import { PROJECT_CONFIG as C } from '../../src/data/config';
 import { analyzeProfile } from '../../src/optimizer/analyze';
 import { routeMilestones } from '../../src/optimizer/milestones';
+import { giveGet } from '../../src/optimizer/visuals';
+import { priorityRoutes } from '../../src/optimizer/families';
+import type { Goal } from '../../src/domain/types';
 import type { ProjectConfig } from '../../src/domain/types';
 import { profile, TERMS } from '../fixtures/profiles';
 
@@ -65,5 +68,28 @@ describe('route milestones', () => {
       : Number.POSITIVE_INFINITY;
     if (Number.isFinite(nominal)) expect(drawn).toBeCloseTo(nominal, 0);
     else expect(drawn).toBeGreaterThanOrEqual(r.simulation.taxLoanDrawn - 1);
+  });
+});
+
+describe('the money timeline adds up to "money from you" (rc.14)', () => {
+  it.each(grid)('$area m², ₪$cap, ₪$rep/month: parts, payments, loans and the total agree', ({ area, cap, rep }) => {
+    const d = analyzeProfile(profile({ landAreaSqm: area, availableCapital: cap, maxMonthlyRepayment: rep }), TERMS, C);
+    const goals: Goal[] = ['balanced', 'maximize_apartments', 'passive_income', 'immediate_cash', 'minimize_risk'];
+    // Every route a card can show: the results, and the options per goal (incl. the conditional, tax-loan versions).
+    const shown = [...d.results, ...d.ranked, ...goals.flatMap((goal) => priorityRoutes(d, goal).map((p) => p.r))];
+    if (d.conditionalRecommendation) shown.push(d.conditionalRecommendation.result);
+    for (const r of shown) {
+      const ms = routeMilestones(r, C);
+      const g = giveGet(r, 0, 0);
+      // Each step's breakdown totals what is paid at that step.
+      for (const m of ms) expect(m.parts.reduce((s, p) => s + p.amount, 0)).toBeCloseTo(m.ownerOut, 4);
+      // Payments, less the reserve returned, plus interest = the total in "money from you".
+      const paid = ms.reduce((s, m) => s + m.ownerOut - m.reserveReleased, 0);
+      expect(paid + g.give.interest).toBeCloseTo(g.giveTotal, 0);
+      // The new borrowing on the timeline totals the route's loan (counted once, even when refinanced).
+      const borrowed = ms.reduce((s, m) => s + m.newBorrowing + m.interestAdded, 0);
+      expect(borrowed).toBeCloseTo(r.mortgageRequired, -1);
+      expect(borrowed).toBeCloseTo(g.give.loans, -1);
+    }
   });
 });

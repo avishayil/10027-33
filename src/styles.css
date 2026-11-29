@@ -3154,10 +3154,61 @@ summary {
   color: var(--muted);
   font-size: var(--text-small);
 }
-.ms-lines {
+.ms-body {
   grid-area: lines;
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.ms-pay {
+  display: grid;
+  gap: 4px;
+}
+.ms-pay .ms-out {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 4px;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.ms-parts {
   list-style: none;
-  margin: 4px 0 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-small);
+}
+.ms-parts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px dotted #d6dde8;
+  padding-block: 2px;
+}
+.ms-parts strong {
+  white-space: nowrap;
+}
+.ms-total {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f1f4f8;
+}
+.ms-total-sum {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.ms-lines {
+  list-style: none;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
@@ -3194,19 +3245,20 @@ summary {
   color: var(--muted) !important;
   font-weight: 400 !important;
 }
-@media (min-width: 640px) {
-  .milestones:not(.milestones-compact) {
+/* Horizontal once each step has room for its payment lines (label + amount). */
+@media (min-width: 900px) {
+  .milestones {
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
   }
-  .milestones:not(.milestones-compact) .ms {
+  .milestones .ms {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'node' 'head' 'lines';
     justify-items: center;
     text-align: center;
     padding-inline: 4px;
   }
-  .milestones:not(.milestones-compact) .ms::before {
+  .milestones .ms::before {
     inset-inline-start: calc(50% + 24px);
     inset-inline-end: calc(-50% + 24px);
     width: auto;
@@ -3215,31 +3267,28 @@ summary {
     height: 2px;
     background: repeating-linear-gradient(to left, #c6d3e6 0 6px, transparent 6px 10px);
   }
-  .milestones:not(.milestones-compact) .ms-head {
+  .milestones .ms-head {
     flex-direction: column;
     align-items: center;
     padding-block-start: 6px;
   }
-  .milestones:not(.milestones-compact) .ms-lines {
+  .milestones .ms-lines {
     justify-content: center;
   }
+  .milestones .ms-body {
+    justify-items: center;
+    inline-size: 100%;
+  }
+  .milestones .ms-pay {
+    inline-size: 100%;
+  }
+  .milestones .ms-pay .ms-out {
+    justify-self: center;
+  }
+  .milestones .ms-parts {
+    text-align: start;
+  }
 }
-.milestones-compact .ms {
-  grid-template-columns: 36px minmax(0, 1fr);
-  padding-block-end: 10px;
-}
-.milestones-compact .ms-node {
-  inline-size: 36px;
-  block-size: 36px;
-}
-.milestones-compact .ms::before {
-  inset-inline-start: 17px;
-  top: 36px;
-}
-.milestones-compact .ms-head {
-  padding-block-start: 6px;
-}
-
 /* ---------- Project strip ---------- */
 .strip {
   display: grid;
@@ -5288,6 +5337,9 @@ td .risk-meter {
   gap: 4px;
   min-width: 0;
   flex: 1;
+}
+.mfy-interest {
+  color: var(--muted);
 }
 .mfy-bar {
   display: flex;

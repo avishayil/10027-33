@@ -1,6 +1,7 @@
 /**
  * The money timeline: one node per milestone (signing → approval/permit → construction → delivery → after), with what
- * you pay, what you receive and what you borrow then. Vertical on phones, horizontal from 640px; it reads right to
+ * you pay (and for what — each tax and payment), what you receive and what you borrow then, and a total line with the
+ * same sums as "כסף מכיסכם". One layout everywhere: vertical on phones and tablets, horizontal from 900px; it reads right to
  * left like the rest of the page. The list is the text version; the connector line is decoration.
  */
 import { ArrowDown, ArrowUp, Bank, Key } from '@phosphor-icons/react';
@@ -26,56 +27,122 @@ export function whenText(month: number, id: MilestoneId): string {
   return years === 1 ? 'בעוד כשנה' : years === 2 ? 'בעוד כשנתיים' : `בעוד כ-${formatNumber(years, Number.isInteger(years) ? 0 : 1)} שנים`;
 }
 
+/** The money from you, as in "כסף מכיסכם" (`giveGet`): the timeline's total line uses the same figures. */
+export interface TimelineTotals {
+  /** Everything you put in: payments less the reserve returned, plus interest to delivery. */
+  total: number;
+  interest: number;
+  /** The loans you take — the peak debt (with any tax-loan interest added to it), as on the timeline. */
+  loans: number;
+  /** Your own money (covers the interest too). */
+  own: number;
+}
+
 export function MilestoneTimeline({
   milestones,
   priceDependent = false,
   apartments = 0,
-  compact = false,
   monthlyAfter,
+  totals,
 }: {
   milestones: Milestone[];
   /** Amounts that hinge on an unknown price are not shown as numbers. */
   priceDependent?: boolean;
   /** Whole apartments received at delivery (shown on the delivery node). */
   apartments?: number;
-  compact?: boolean;
   /** Monthly repayment after delivery, when there is one. */
   monthlyAfter?: number;
+  /** The total line under the timeline — the same sums as "כסף מכיסכם". */
+  totals?: TimelineTotals;
 }) {
   const money = (x: number) => (priceDependent ? 'תלוי במחיר' : formatCompactCurrency(x));
+  const paid = milestones.reduce((s, m) => s + m.ownerOut, 0);
+  const returned = milestones.reduce((s, m) => s + m.reserveReleased, 0);
   return (
-    <ol className={`milestones ${compact ? 'milestones-compact' : ''}`}>
-      {milestones.map((m) => {
-        const I = MILESTONE_ICONS[m.id];
-        const out = m.ownerOut - (m.id === 'delivery' ? m.reserveReleased : 0);
-        const lines: { key: string; cls: string; icon: typeof ArrowDown; text: string }[] = [];
-        if (out > 999) lines.push({ key: 'out', cls: 'ms-out', icon: ArrowDown, text: `משלמים ${money(out)}` });
-        if (m.ownerIn > 999) lines.push({ key: 'in', cls: 'ms-in', icon: ArrowUp, text: `מקבלים ${money(m.ownerIn)}` });
-        if (m.loansDrawn > 999) lines.push({ key: 'loan', cls: 'ms-loan', icon: Bank, text: `הלוואה ${formatCompactCurrency(m.loansDrawn)}` });
-        if (m.id === 'delivery' && apartments > 0) lines.push({ key: 'apt', cls: 'ms-apt', icon: Key, text: apartments === 1 ? 'מקבלים דירה' : `מקבלים ${apartments} דירות` });
-        if (m.id === 'after' && monthlyAfter && monthlyAfter > 1) lines.push({ key: 'monthly', cls: 'ms-loan', icon: Bank, text: `החזר ${formatCompactCurrency(monthlyAfter)} לחודש` });
-        if (!lines.length) lines.push({ key: 'none', cls: 'ms-none', icon: ArrowDown, text: 'אין תשלום' });
-        return (
-          <li key={m.id} className={`ms ms-${m.id}`}>
-            <span className="ms-node" aria-hidden="true">
-              <I size={compact ? 18 : 22} weight="duotone" />
+    <>
+      <ol className="milestones">
+        {milestones.map((m) => {
+          const I = MILESTONE_ICONS[m.id];
+          const parts = m.parts.filter((p) => p.amount > 999);
+          const lines: { key: string; cls: string; icon: typeof ArrowDown; text: string }[] = [];
+          if (m.reserveReleased > 999) lines.push({ key: 'reserve', cls: 'ms-in', icon: ArrowUp, text: `חוזרת הרזרבה ${formatCompactCurrency(m.reserveReleased)}` });
+          if (m.ownerIn > 999) lines.push({ key: 'in', cls: 'ms-in', icon: ArrowUp, text: `מקבלים ${money(m.ownerIn)}` });
+          // The loan's rise in this period: money borrowed, and tax-loan interest added to it — one figure, so the
+          // steps add up to the loan in "כסף מכיסכם".
+          const loanRise = m.newBorrowing + m.interestAdded;
+          if (loanRise > 999)
+            lines.push({
+              key: 'loan',
+              cls: 'ms-loan',
+              icon: Bank,
+              text: m.newBorrowing > 999 ? `לווים ${formatCompactCurrency(loanRise)}` : `ההלוואה גדלה בריבית ${formatCompactCurrency(loanRise)}`,
+            });
+          if (m.id === 'delivery' && apartments > 0) lines.push({ key: 'apt', cls: 'ms-apt', icon: Key, text: apartments === 1 ? 'מקבלים דירה' : `מקבלים ${apartments} דירות` });
+          if (m.id === 'after' && monthlyAfter && monthlyAfter > 1) lines.push({ key: 'monthly', cls: 'ms-loan', icon: Bank, text: `החזר ${formatCompactCurrency(monthlyAfter)} לחודש` });
+          if (!lines.length && m.ownerOut <= 999) lines.push({ key: 'none', cls: 'ms-none', icon: ArrowDown, text: 'אין תשלום' });
+          return (
+            <li key={m.id} className={`ms ms-${m.id}`}>
+              <span className="ms-node" aria-hidden="true">
+                <I size={22} weight="duotone" />
+              </span>
+              <span className="ms-head">
+                <strong className="ms-title">{MILESTONE_LABELS[m.id]}</strong>
+                <span className="ms-when">{whenText(m.month, m.id)}</span>
+              </span>
+              <div className="ms-body">
+                {m.ownerOut > 999 && (
+                  <div className="ms-pay">
+                    <p className="ms-out">
+                      <ArrowDown size={14} weight="bold" aria-hidden="true" />
+                      <span>משלמים {money(m.ownerOut)}</span>
+                    </p>
+                    {parts.length > 0 && (
+                      <ul className="ms-parts" aria-label={`על מה משלמים ב${MILESTONE_LABELS[m.id]}`}>
+                        {parts.map((p) => (
+                          <li key={p.category}>
+                            <span>{p.label}</span>
+                            <strong>{money(p.amount)}</strong>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+                {lines.length > 0 && (
+                  <ul className="ms-lines">
+                    {lines.map(({ key, cls, icon: L, text }) => (
+                      <li key={key} className={cls}>
+                        {key !== 'none' && <L size={14} weight="bold" aria-hidden="true" />}
+                        <span>{text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {totals && !priceDependent && totals.total > 1 && (
+        <p className="ms-total">
+          <span>
+            סה״כ מכיסכם: <strong>{formatCompactCurrency(totals.total)}</strong>
+          </span>
+          <span className="ms-total-sum">
+            {[
+              `תשלומים ${formatCompactCurrency(paid)}`,
+              ...(returned > 999 ? [`פחות רזרבה שחוזרת ${formatCompactCurrency(returned)}`] : []),
+              ...(totals.interest >= 1000 ? [`ועוד ריבית עד המסירה ${formatCompactCurrency(totals.interest)}`] : []),
+            ].join(' · ')}
+          </span>
+          {totals.loans > 1 && (
+            <span className="ms-total-sum">
+              מזה הלוואה {formatCompactCurrency(totals.loans)} והון עצמי {formatCompactCurrency(totals.own)}
             </span>
-            <span className="ms-head">
-              <strong className="ms-title">{MILESTONE_LABELS[m.id]}</strong>
-              <span className="ms-when">{whenText(m.month, m.id)}</span>
-            </span>
-            <ul className="ms-lines">
-              {lines.map(({ key, cls, icon: L, text }) => (
-                <li key={key} className={cls}>
-                  {key !== 'none' && <L size={14} weight="bold" aria-hidden="true" />}
-                  <span>{text}</span>
-                </li>
-              ))}
-            </ul>
-          </li>
-        );
-      })}
-    </ol>
+          )}
+        </p>
+      )}
+    </>
   );
 }
 

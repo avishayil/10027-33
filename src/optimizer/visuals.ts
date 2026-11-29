@@ -49,32 +49,6 @@ export function outcomeOf(r: StrategyResult): Outcome {
   };
 }
 
-export type PocketId = 'capital_gains' | 'services_vat' | 'construction' | 'purchase_tax' | 'tax_loan';
-export interface PocketItem {
-  id: PocketId;
-  label: string;
-  amount: number;
-  sub?: string;
-}
-
-/** Why money leaves your pocket (or is borrowed): each reason with its amount. */
-export function pocketItems(r: StrategyResult): PocketItem[] {
-  const out: PocketItem[] = [];
-  if (r.capitalGainsTaxReserve > 1) out.push({ id: 'capital_gains', label: 'מס שבח', amount: r.capitalGainsTaxReserve });
-  if (r.servicesVat > 1) out.push({ id: 'services_vat', label: 'מע״מ על שירותי הבנייה', amount: r.servicesVat });
-  if (r.delivery.constructionAndCompletionPaid > 1) out.push({ id: 'construction', label: 'תשלומים ליזם על בנייה / השלמה', amount: r.delivery.constructionAndCompletionPaid });
-  if (r.purchaseTax > 1) out.push({ id: 'purchase_tax', label: 'מס רכישה', amount: r.purchaseTax });
-  const s = r.simulation;
-  if (s.taxLoanDrawn > 1)
-    out.push({
-      id: 'tax_loan',
-      label: 'הלוואת מסים',
-      amount: s.taxLoanDrawn,
-      sub: `ריבית עד המסירה כ-${formatCompactCurrency(s.taxLoanInterest)} · לפירעון במסירה כ-${formatCompactCurrency(s.taxLoanAtMaturity)}`,
-    });
-  return out;
-}
-
 export type FlowKind = 'rights' | 'combination' | 'sold' | 'built' | 'revenue_share' | 'held' | 'bought' | 'payment' | 'result';
 export interface FlowStep {
   id: string;

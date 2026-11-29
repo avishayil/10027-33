@@ -5,6 +5,7 @@ import {
   AFFORDABILITY_LABELS,
   COMMERCIAL_LABELS,
   RESILIENCE_LABELS,
+  apartmentSizes,
   CONDITION_TEXT,
   FEASIBILITY_HINTS,
   FEASIBILITY_LABELS,
@@ -23,8 +24,6 @@ import { InfoTip } from '../InfoTip';
 import { House } from '../charts/icons';
 import { IconStat } from '../charts/Pictogram';
 import { RiskMeter } from '../charts/RiskMeter';
-import { MilestoneTimeline } from '../charts/Timeline';
-import { routeMilestones } from '../../optimizer/milestones';
 import { MoneyFromYou, OutcomePicture } from './RouteVisuals';
 
 const AFF_CLASS = { fits: 'estimated_feasible', fits_with_financing: 'conditional', does_not_fit: 'infeasible', unknown: 'unknown' } as const;
@@ -69,7 +68,7 @@ interface Props {
   config?: ProjectConfig;
 }
 
-const ROOMS_LABEL = (rooms: number[]) => rooms.map((r) => `${r} חד׳`).join(' + ');
+const ROOMS_LABEL = apartmentSizes;
 
 /** Betterment levy — always visible: total proxy, who pays it, when, and how it was estimated. */
 export function LevyCard({ result, r }: { result: DecisionResult; r: StrategyResult | null }) {
@@ -137,11 +136,9 @@ interface Props {
   goal: Goal;
   combinationPct: number;
   developerMarkup: number;
-  /** The configuration the result was analysed on (milestone timing). */
-  config?: ProjectConfig;
 }
 
-export function Verdict({ result, goal, combinationPct, developerMarkup, config }: Props) {
+export function Verdict({ result, goal, combinationPct, developerMarkup }: Props) {
   const rec = result.recommendation;
   const R = result.rights.apartmentEquivalents;
 
@@ -249,15 +246,7 @@ export function Verdict({ result, goal, combinationPct, developerMarkup, config 
           <RiskMeter r={rec} />
         </div>
       </div>
-      {config && (
-        <figure className="viz" aria-label="ציר הזמן של הכסף במסלול המומלץ">
-          <figcaption className="viz-head">
-            <span className="viz-title">ציר הזמן של הכסף</span>
-            <span className="viz-sub">מה משלמים, מקבלים ולווים — בכל שלב (מחירי היום)</span>
-          </figcaption>
-          <MilestoneTimeline milestones={routeMilestones(rec, config)} apartments={rec.plan.wholeApartmentsRetained} monthlyAfter={rec.monthlyRepayment} />
-        </figure>
-      )}
+      {/* One money timeline per route: the recommended route's is on its card above (with every payment, by kind). */}
 
       <LevyCard result={result} r={rec} />
 

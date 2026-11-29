@@ -37,6 +37,20 @@ import { formatCompactCurrency } from '../utils/format';
 
 const fmtN = (n: number) => new Intl.NumberFormat('he-IL', { maximumFractionDigits: 2 }).format(n);
 
+/** The standard apartment (4 rooms, 100 m²): smaller types are "small", the rest "big". */
+const STANDARD_ROOMS = 4;
+/**
+ * An apartment's size as a word, never a room count: the actual size is set only in the agreement with the
+ * developer. The room counts stay internal (valuation by type).
+ */
+export function apartmentSize(rooms: number): 'קטנה' | 'גדולה' {
+  return rooms < STANDARD_ROOMS ? 'קטנה' : 'גדולה';
+}
+/** "דירה קטנה + דירה גדולה" — the sizes of the whole apartments, smallest first. */
+export function apartmentSizes(rooms: number[]): string {
+  return [...rooms].sort((a, b) => a - b).map((r) => `דירה ${apartmentSize(r)}`).join(' + ');
+}
+
 export function strategyTitle(r: StrategyResult): string {
   const k = r.candidate.targetApartments;
   const built = r.plan.apartmentsBuilt;
@@ -48,8 +62,8 @@ export function strategyTitle(r: StrategyResult): string {
     S02C: 'קומבינציה מלאה ופיצוי כספי על חלק הדירה',
     S02P: 'קומבינציה מלאה וצירוף חלק הדירה ליחידת סל',
     S13: r.candidate.legs.some((l) => l.kind === 'apartment_mix')
-      ? `קומבינציה ו-${r.plan.apartmentRooms.length} דירות שלמות (${r.plan.apartmentRooms.map((x) => `${x} חד׳`).join(' + ')})`
-      : `קומבינציה ודירת ${r.plan.apartmentRooms[r.plan.apartmentRooms.length - 1] ?? ''} חדרים שלמה`,
+      ? `קומבינציה ו-${r.plan.apartmentRooms.length} דירות שלמות (${apartmentSizes(r.plan.apartmentRooms)})`
+      : `קומבינציה ודירה ${apartmentSize(r.plan.apartmentRooms[r.plan.apartmentRooms.length - 1] ?? STANDARD_ROOMS)} שלמה`,
     S11: `קומבינציה על חלק מהזכויות ושירותי בנייה על השאר — ${k === 1 ? 'דירה שלמה' : `${k} דירות שלמות`}`,
     S03: `שירותי בנייה ל-${built} דירות ומכירת היתרה`,
     S04: 'עסקת תמורות (חלק מהכנסות המכירה)',
@@ -67,9 +81,9 @@ export function strategyTitle(r: StrategyResult): string {
     const legs = r.candidate.legs;
     const n = r.plan.wholeApartmentsRetained;
     const base = legs.some((l) => l.kind === 'apartment_mix')
-      ? `קומבינציה ו-${n} דירות שלמות (${r.plan.apartmentRooms.map((x) => `${x} חד׳`).join(' + ')})`
+      ? `קומבינציה ו-${n} דירות שלמות (${apartmentSizes(r.plan.apartmentRooms)})`
       : legs.some((l) => l.kind === 'tier_apartment')
-        ? `קומבינציה ודירת ${r.plan.apartmentRooms[r.plan.apartmentRooms.length - 1] ?? ''} חדרים שלמה`
+        ? `קומבינציה ודירה ${apartmentSize(r.plan.apartmentRooms[r.plan.apartmentRooms.length - 1] ?? STANDARD_ROOMS)} שלמה`
         : legs.some((l) => l.kind === 'completion')
           ? `קומבינציה והשלמה בתשלום ${n === 1 ? 'לדירה שלמה' : `ל-${n} דירות שלמות`}`
           : 'קומבינציה מלאה';

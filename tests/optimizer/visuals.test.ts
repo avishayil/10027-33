@@ -9,7 +9,7 @@ import { calculateRights } from '../../src/domain/rights';
 import { analyzeProfile } from '../../src/optimizer/analyze';
 import { RISK_LABELS, riskFactors, riskLevel } from '../../src/optimizer/explain';
 import { priorityRoutes } from '../../src/optimizer/families';
-import { capitalLadder, combinationThresholds, dealFlow, mortgageLadder, outcomeOf, pictogramUnits, pocketItems, towerCells } from '../../src/optimizer/visuals';
+import { capitalLadder, combinationThresholds, dealFlow, mortgageLadder, outcomeOf, pictogramUnits, towerCells } from '../../src/optimizer/visuals';
 import { profile, TERMS } from '../fixtures/profiles';
 
 const P = profile({ availableCapital: 350_000, maxMonthlyRepayment: 6000 });
@@ -41,17 +41,6 @@ describe('outcome of a route', () => {
       expect(o.cashNet).toBeCloseTo(r.delivery.ownerCashIn - r.delivery.ownerCashOut, 6);
       expect(o.priceDependent).toBe(r.priceDependency !== null);
     }
-  });
-});
-
-describe('pocket items', () => {
-  it('lists the reasons money leaves your pocket, each positive', () => {
-    const d = analyzeProfile(P, TERMS, C);
-    const r = d.results.find((x) => x.id === 'S02')!;
-    const items = pocketItems(r);
-    expect(items.length).toBeGreaterThan(0);
-    for (const i of items) expect(i.amount).toBeGreaterThan(1);
-    expect(items.map((i) => i.id)).toContain('capital_gains');
   });
 });
 

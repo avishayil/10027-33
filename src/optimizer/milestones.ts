@@ -30,8 +30,51 @@ export interface Milestone {
   reserveReleased: number;
   /** Loans drawn in this period (mortgage, secured loan, tax loan) — the loan amounts as contracted (nominal). */
   loansDrawn: number;
+  /**
+   * New borrowing in this period: the rise of the running peak of the debt (draws less repayments). A loan drawn and
+   * repaid early (a bridge refinanced, a loan repaid from a sale) is counted once. Totals the route's loan
+   * (`mortgageRequired`, the peak debt), so the timeline and "money from you" show the same loan.
+   */
+  newBorrowing: number;
+  /** Tax-loan interest added to the loan in this period (capitalised, not paid) — part of the peak debt. */
+  interestAdded: number;
+  /** What the owner pays in this period, by kind (one line per kind, in today's prices). Totals `ownerOut`. */
+  parts: MilestonePart[];
   items: MilestoneItem[];
 }
+
+export interface MilestonePart {
+  category: LedgerEntry['category'];
+  label: string;
+  amount: number;
+}
+
+/** Short, plain names for what the owner pays (the timeline's breakdown). */
+export const PART_LABELS: Partial<Record<LedgerEntry['category'], string>> = {
+  betterment_levy: 'היטל השבחה',
+  capital_gains_tax: 'מס שבח',
+  services_vat: 'מע״מ על שירותי הבנייה',
+  purchase_tax: 'מס רכישה',
+  transaction_costs: 'עלויות עסקה',
+  construction: 'תשלום ליזם על הבנייה',
+  completion_payment: 'תשלום השלמה ליזם',
+  rights_purchase: 'קניית זכויות מבעלים אחרים',
+  fraction_settlement: 'תשלום איזון על חלק דירה',
+  contingency_reserve: 'רזרבה לבלתי צפוי (חוזרת אם לא נוצלה)',
+};
+/** The order of the breakdown: taxes first, then payments to the developer, then the rest. */
+const PART_ORDER: LedgerEntry['category'][] = [
+  'betterment_levy',
+  'capital_gains_tax',
+  'services_vat',
+  'purchase_tax',
+  'construction',
+  'completion_payment',
+  'rights_purchase',
+  'fraction_settlement',
+  'transaction_costs',
+  'contingency_reserve',
+];
 
 /** The simulation with its dated facility flows (re-run once from its stored input when they were not kept). */
 export function datedFlows(sim: SimulationResult): SimulationResult {
@@ -39,6 +82,53 @@ export function datedFlows(sim: SimulationResult): SimulationResult {
 }
 
 const flowsCache = new WeakMap<SimulationResult, SimulationResult>();
+
+export interface BorrowingStep {
+  month: number;
+  /** Money borrowed (a rise of the peak debt from a draw). */
+  borrowed: number;
+  /** Tax-loan interest added to the balance (a rise of the peak debt from capitalised interest). */
+  interestAdded: number;
+}
+
+/**
+ * How the peak debt (the route's loan, `mortgageRequired`) builds up, month by month: each rise of the running peak of
+ * the debt — draws and capitalised tax-loan interest, less repayments — split into money borrowed and interest added.
+ * A loan drawn and repaid early (a bridge refinanced, a loan repaid from a sale) is counted once. The steps total the
+ * peak debt, so the timeline and "money from you" show the same loan.
+ */
+export function borrowingSteps(simulation: SimulationResult): BorrowingStep[] {
+  let sim = flowsCache.get(simulation);
+  if (!sim) {
+    sim = datedFlows(simulation);
+    flowsCache.set(simulation, sim);
+  }
+  const byMonth = new Map<number, { draw: number; interest: number; repay: number }>();
+  for (const f of sim.facilityFlows) {
+    const capitalised = f.kind === 'interest' && f.facility === 'tax_loan';
+    if (f.kind !== 'draw' && f.kind !== 'repayment' && !capitalised) continue;
+    const x = byMonth.get(f.month) ?? { draw: 0, interest: 0, repay: 0 };
+    if (f.kind === 'draw') x.draw += f.amount;
+    else if (capitalised) x.interest += f.amount;
+    else x.repay += f.amount;
+    byMonth.set(f.month, x);
+  }
+  const out: BorrowingStep[] = [];
+  let debt = 0;
+  let peak = 0;
+  for (const [month, x] of [...byMonth.entries()].sort((a, b) => a[0] - b[0])) {
+    // Draws and accrued interest before the month's repayments; the rise is split in proportion.
+    const added = x.draw + x.interest;
+    debt += added;
+    if (debt > peak && added > 0) {
+      const rise = debt - peak;
+      out.push({ month, borrowed: (rise * x.draw) / added, interestAdded: (rise * x.interest) / added });
+      peak = debt;
+    }
+    debt -= x.repay;
+  }
+  return out;
+}
 
 export function routeMilestones(r: StrategyResult, config: ProjectConfig): Milestone[] {
   const plan = r.plan;
@@ -67,7 +157,7 @@ export function routeMilestones(r: StrategyResult, config: ProjectConfig): Miles
   };
   const order: MilestoneId[] = ['signing', merged ? 'approval_permit' : 'approval', ...(merged ? [] : (['permit'] as MilestoneId[])), 'construction', 'delivery', 'after'];
   const buckets = new Map<MilestoneId, Milestone>(
-    order.map((id) => [id, { id, month: monthOf[id], ownerOut: 0, ownerIn: 0, reserveReleased: 0, loansDrawn: 0, items: [] }]),
+    order.map((id) => [id, { id, month: monthOf[id], ownerOut: 0, ownerIn: 0, reserveReleased: 0, loansDrawn: 0, newBorrowing: 0, interestAdded: 0, parts: [], items: [] }]),
   );
   for (const e of plan.ledger) {
     const b = buckets.get(bucketOf(e.month))!;
@@ -92,8 +182,25 @@ export function routeMilestones(r: StrategyResult, config: ProjectConfig): Miles
     if (f.kind !== 'draw') continue;
     buckets.get(bucketOf(f.month))!.loansDrawn += f.amount;
   }
+  for (const s of borrowingSteps(sim)) {
+    const b = buckets.get(bucketOf(s.month))!;
+    b.newBorrowing += s.borrowed;
+    // Tax-loan interest is posted at the year's end; what lands after delivery accrued up to it.
+    (b.id === 'after' ? buckets.get('delivery')! : b).interestAdded += s.interestAdded;
+  }
+  for (const b of buckets.values()) {
+    const by = new Map<LedgerEntry['category'], MilestonePart>();
+    for (const it of b.items) {
+      if (it.direction !== 'out') continue;
+      const part = by.get(it.category) ?? { category: it.category, label: PART_LABELS[it.category] ?? it.label, amount: 0 };
+      part.amount += it.amount;
+      by.set(it.category, part);
+    }
+    const rank = (c: LedgerEntry['category']) => (PART_ORDER.includes(c) ? PART_ORDER.indexOf(c) : PART_ORDER.length);
+    b.parts = [...by.values()].sort((a, c) => rank(a.category) - rank(c.category));
+  }
   // Keep signing and delivery always; drop empty periods in between.
   return order
     .map((id) => buckets.get(id)!)
-    .filter((m) => m.id === 'signing' || m.id === 'delivery' || m.items.length > 0 || m.loansDrawn > 1);
+    .filter((m) => m.id === 'signing' || m.id === 'delivery' || m.items.length > 0 || m.loansDrawn > 1 || m.newBorrowing > 1 || m.interestAdded > 1);
 }

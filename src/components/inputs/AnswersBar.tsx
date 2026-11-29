@@ -72,7 +72,7 @@ export function TermsCard({ engine }: { engine: DecisionEngine }) {
     <section className="card terms-card no-print" aria-labelledby="terms-title">
       <h2 id="terms-title">תנאים משוערים מול היזם</h2>
       <p className="card-sub">הזיזו כדי לראות מיד איך התנאים משנים את ההמלצה.</p>
-      <TermsFields engine={engine} showArrangement />
+      <TermsFields engine={engine} />
       <AllGoals engine={engine} />
     </section>
   );

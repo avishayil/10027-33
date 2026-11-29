@@ -1,6 +1,6 @@
 /**
- * Wizard visuals (rc.4): a named stepper, your land as rights and apartments, what your money and repayment unlock
- * (live from the engine), a goal preview, the assumptions as a board, and pictures beside the terms sliders. Plain
+ * Wizard visuals (rc.4): a named stepper, your land as rights and apartments, what your repayment reaches (live from
+ * the engine), a goal preview, the assumptions as a board, and pictures beside the advanced terms sliders. Plain
  * HTML/SVG — cheap enough to repaint on every slider move. Every number is also text.
  */
 import { CaretLeft, Check, Info, Question, SealCheck, User, Warning, HourglassMedium, type Icon } from '@phosphor-icons/react';
@@ -17,7 +17,7 @@ import type { DecisionEngine } from '../../hooks/useDecisionEngine';
 import { keyAssumptions, EVIDENCE_LABELS, type AssumptionId, type Evidence } from '../../content/keyAssumptions';
 import { strategyTitle } from '../../optimizer/explain';
 import { FAMILY_LABELS, priorityRoutes } from '../../optimizer/families';
-import { capitalLadder, combinationThresholds, mortgageLadder, towerCells } from '../../optimizer/visuals';
+import { combinationThresholds, mortgageLadder, towerCells } from '../../optimizer/visuals';
 import { formatCompactCurrency, formatCurrency, formatNumber } from '../../utils/format';
 import { Bank, Buildings, Coins, FAMILY_ICONS, Handshake, House, ListChecks, MapTrifold, PiggyBank, Target } from '../charts/icons';
 import { LotTower, ParcelZoom } from '../charts/Illustrations';
@@ -33,11 +33,10 @@ const STEP_META: { step: WizardStep; label: string; icon: Icon }[] = [
   { step: 'repayment', label: 'החזר חודשי', icon: Bank },
   { step: 'goal', label: 'מה חשוב', icon: Target },
   { step: 'tax', label: 'מסים', icon: Receipt },
-  { step: 'terms', label: 'תנאים', icon: Handshake },
   { step: 'summary', label: 'סיכום', icon: ListChecks },
 ];
 
-/** Six named steps with icons: done ✓, current, upcoming. When editing, completed steps can be reopened. */
+/** The named steps with icons: done ✓, current, upcoming. When editing, completed steps can be reopened. */
 export function WizardStepper({ step, editing, isDone, onGo }: { step: WizardStep; editing: boolean; isDone: (s: WizardStep) => boolean; onGo: (s: WizardStep) => void }) {
   const current = STEP_META.findIndex((m) => m.step === step);
   return (
@@ -125,27 +124,6 @@ export function LandToRights({ engine }: { engine: DecisionEngine }) {
 }
 
 const titleOf = (r: Parameters<typeof strategyTitle>[0]) => strategyTitle(r);
-
-/** What your own money reaches: each kind of deal's capital need against what you have. */
-export function CapitalUnlocks({ engine }: { engine: DecisionEngine }) {
-  const r = engine.result;
-  const capital = engine.profile?.availableCapital ?? null;
-  if (!r || capital === null) return null;
-  const routes = priorityRoutes(r, engine.inputs.goal).slice(0, 4);
-  const rungs = capitalLadder(routes, capital, titleOf);
-  return (
-    <div className={engine.updating ? 'live-preview is-stale' : 'live-preview'} aria-busy={engine.updating || undefined}>
-      <ThresholdLadder
-        title="מה ההון העצמי שלכם פותח"
-        sub="כמה הון עצמי כל סוג עסקה צריך · לפני שאלת ההחזר — משכנתא עוד לא נלקחה בחשבון"
-        rungs={rungs}
-        pointer={{ value: capital, label: `לכם: ${formatCompactCurrency(capital)}` }}
-        format={(x) => formatCompactCurrency(x)}
-        needWord="מכיסכם"
-      />
-    </div>
-  );
-}
 
 /** What your monthly repayment reaches: the loan it supports, and each route's repayment against it. */
 export function RepaymentReach({ engine }: { engine: DecisionEngine }) {

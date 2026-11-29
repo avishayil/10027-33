@@ -81,7 +81,15 @@ export function MoneyInput({
   );
 }
 
-export function LandFields({ engine }: { engine: DecisionEngine }) {
+export function LandFields({
+  engine,
+  basisUnknown,
+  onBasisUnknown,
+}: {
+  engine: DecisionEngine;
+  basisUnknown: boolean;
+  onBasisUnknown: (unknown: boolean) => void;
+}) {
   const { inputs: i, errors } = engine;
   const ids = { area: useId(), err: useId(), lot: useId() };
   return (
@@ -138,6 +146,8 @@ export function LandFields({ engine }: { engine: DecisionEngine }) {
           ))}
         </select>
       </div>
+      <h3 className="wizard-subtitle">מה שילמתם על הקרקע</h3>
+      <PurchaseFields engine={engine} basisUnknown={basisUnknown} onBasisUnknown={onBasisUnknown} />
     </div>
   );
 }
@@ -172,8 +182,8 @@ export function CapitalField({ engine }: { engine: DecisionEngine }) {
         ))}
       </div>
       <p className="field-hint" id={ids.hint}>
-        <Term id="equity">הון עצמי</Term> = כסף שיש לכם עכשיו, בלי הלוואות. בלי הכסף שתרצו לשמור לשעת חירום. חשוב: את המסים משלמים לפני שיש דירה — לכן משכנתא לא
-        תעזור בהם, והם יוצאים מההון העצמי (או מהלוואה נפרדת).
+        <Term id="equity">הון עצמי</Term> = כסף שיש לכם עכשיו, בלי הלוואות. בלי הכסף שתרצו לשמור לשעת חירום. ההון העצמי משמש לתשלום המסים — היטל
+        השבחה, מס שבח, מע״מ על שירותי הבנייה ומס רכישה. הם משולמים לפני שיש דירה, ולכן משכנתא לא מממנת אותם.
       </p>
     </div>
   );
@@ -245,7 +255,8 @@ export function RepaymentFields({ engine }: { engine: DecisionEngine }) {
           ? `עם החזר כזה אפשר לקבל בערך משכנתא של ${formatCurrency(capacity)} (ל-25 שנה, ריבית 5%). הבנק הוא שמאשר בפועל.`
           : i.repaymentMode === 'unknown'
             ? 'בסדר גמור — נראה לכם לכל מסלול כמה החזר חודשי הוא צריך.'
-            : 'כלל אצבע: לא יותר מכשליש מההכנסה החודשית הפנויה של המשפחה.'}
+            : 'כלל אצבע: לא יותר מכשליש מההכנסה החודשית הפנויה של המשפחה.'}{' '}
+        המשכנתא מממנת רק את הבנייה (תשלומים ליזם על בנייה או השלמה) — לא את המסים.
       </p>
     </div>
   );
@@ -342,8 +353,8 @@ function equivalenceHint(engine: DecisionEngine): string | null {
   return `יזם שלוקח על עצמו יותר מסים מציע אחוז נמוך יותר. לפי המודל הכלכלי (אותו רווח ליזם) ההצעה הזו שקולה ל${list}.`;
 }
 
-/** The terms sliders. The tax arrangement is fixed to a gross deal in the wizard; the advanced view can explore others. */
-export function TermsFields({ engine, showArrangement = false }: { engine: DecisionEngine; showArrangement?: boolean }) {
+/** The terms sliders (advanced view only — the wizard assumes the defaults, a gross deal). */
+export function TermsFields({ engine }: { engine: DecisionEngine }) {
   const { inputs: i, result } = engine;
   const c = PROJECT_CONFIG.commercial;
   const R = result?.rights.apartmentEquivalents ?? 0;
@@ -371,30 +382,20 @@ export function TermsFields({ engine, showArrangement = false }: { engine: Decis
             .map((a) => ({ label: `שקול ב${ARRANGEMENT_SHORT[a.arrangement]}`, pct: a.combinationPct! }))}
         />
       )}
-      {showArrangement ? (
-        <div className="field">
-          <label htmlFor={arrId}>מה היזם משלם באחוז הזה? (לבדיקה — ההנחה הבסיסית היא עסקת ברוטו)</label>
-          <select id={arrId} value={i.taxArrangement} onChange={(e) => i.setTaxArrangement(e.target.value as TaxArrangement)}>
-            {(['gross', 'mixed', 'net'] as TaxArrangement[]).map((a) => (
-              <option key={a} value={a}>
-                {OFFER_INCLUDES[a]}
-              </option>
-            ))}
-          </select>
-          <p className="field-hint">
-            {OWNER_PAYS[i.taxArrangement]} {eq}
-          </p>
-          <WhoPaysTaxes arrangement={i.taxArrangement} />
-        </div>
-      ) : (
-        <div className="field">
-          <p className="field-label">
-            ההנחה: <Term id="gross_deal" />
-          </p>
-          <p className="field-hint">כל המסים עליכם, והיזם לא משתתף בהם. אם יזם יציע לשלם חלק מהם — אפשר לבדוק את ההצעה בתצוגה המתקדמת.</p>
-          <WhoPaysTaxes arrangement={i.taxArrangement} />
-        </div>
-      )}
+      <div className="field">
+        <label htmlFor={arrId}>מה היזם משלם באחוז הזה? (לבדיקה — ההנחה הבסיסית היא עסקת ברוטו)</label>
+        <select id={arrId} value={i.taxArrangement} onChange={(e) => i.setTaxArrangement(e.target.value as TaxArrangement)}>
+          {(['gross', 'mixed', 'net'] as TaxArrangement[]).map((a) => (
+            <option key={a} value={a}>
+              {OFFER_INCLUDES[a]}
+            </option>
+          ))}
+        </select>
+        <p className="field-hint">
+          {OWNER_PAYS[i.taxArrangement]} {eq}
+        </p>
+        <WhoPaysTaxes arrangement={i.taxArrangement} />
+      </div>
       <RangeField
         label="רווח יזמי בשירותי בנייה"
         hint="רלוונטי רק אם תשלמו ליזם שיבנה לכם (שירותי בנייה): כמה הוא מרוויח מעל עלות הבנייה. הערכה."
@@ -417,28 +418,11 @@ const SOLE_HOME_OPTIONS: { v: 'yes' | 'no' | 'replacement' | 'unknown'; label: s
 ];
 
 /**
- * The tax questions (a wizard step, rc.5): whether the apartment will be the only home (purchase tax and mortgage
- * limits), what the land cost and when (capital-gains tax on the real gain — the price indexed to the consumer price
- * index, less the betterment levy). "Don't know" is an answer; skipping is not.
+ * The sole-home question (the tax step): purchase tax and mortgage limits depend on it. "Don't know" is an answer;
+ * skipping is not.
  */
-export function TaxFields({
-  engine,
-  soleChosen,
-  onSoleChosen,
-  basisUnknown,
-  onBasisUnknown,
-}: {
-  engine: DecisionEngine;
-  soleChosen: boolean;
-  onSoleChosen: () => void;
-  basisUnknown: boolean;
-  onBasisUnknown: (unknown: boolean) => void;
-}) {
-  const { inputs: i, errors } = engine;
-  const ids = { basis: useId(), year: useId(), yearErr: useId(), hint: useId() };
-  const basis = Number(i.basisText.replace(/[^\d]/g, ''));
-  const year = Number(i.acquisitionYearText);
-  const indexed = basis > 0 && Number.isInteger(year) && year >= CPI_FIRST_YEAR ? basis * cpiFactor(year) : null;
+export function TaxFields({ engine, soleChosen, onSoleChosen }: { engine: DecisionEngine; soleChosen: boolean; onSoleChosen: () => void }) {
+  const { inputs: i } = engine;
   return (
     <div className="fields">
       <fieldset className="goal-list sole-home">
@@ -462,6 +446,30 @@ export function TaxFields({
         ))}
       </fieldset>
       <p className="field-hint">זה משנה את המס אם תוסיפו כסף לדירה שלמה (על דירה יחידה בדרך כלל 0%), וגם כמה משכנתא הבנק ייתן.</p>
+    </div>
+  );
+}
+
+/**
+ * What the land cost and when (on the land step): capital-gains tax is on the real gain — the price indexed to the
+ * consumer price index, less the betterment levy. "Don't know" is an answer; skipping is not.
+ */
+export function PurchaseFields({
+  engine,
+  basisUnknown,
+  onBasisUnknown,
+}: {
+  engine: DecisionEngine;
+  basisUnknown: boolean;
+  onBasisUnknown: (unknown: boolean) => void;
+}) {
+  const { inputs: i, errors } = engine;
+  const ids = { basis: useId(), year: useId(), yearErr: useId(), hint: useId() };
+  const basis = Number(i.basisText.replace(/[^\d]/g, ''));
+  const year = Number(i.acquisitionYearText);
+  const indexed = basis > 0 && Number.isInteger(year) && year >= CPI_FIRST_YEAR ? basis * cpiFactor(year) : null;
+  return (
+    <>
       <div className="field">
         <label htmlFor={ids.basis}>כמה שילמתם על הקרקע כשנרכשה (₪, סה״כ)?</label>
         <MoneyInput
@@ -519,7 +527,7 @@ export function TaxFields({
         למה זה חשוב? <Term id="capital_gains" /> הוא מס על הרווח. ככל ששילמתם יותר על הקרקע — הרווח והמס קטנים. אם לא יודעים, נחשב בזהירות (כאילו הקרקע
         עלתה 0 ₪). זה אומדן — יועץ מס יחשב את המדויק.
       </p>
-    </div>
+    </>
   );
 }
 
@@ -527,11 +535,13 @@ export function TaxFields({
 export function describeAnswers(engine: DecisionEngine) {
   const { inputs: i, landArea, result } = engine;
   const money = (t: string) => (t === '' ? 'לא הוזן' : t === '0' ? 'אין' : formatCurrency(Number(t)));
+  const purchase =
+    i.basisText === '' ? 'מחיר רכישה: לא ידוע' : `נרכשה${i.acquisitionYearText ? ` בשנת ${i.acquisitionYearText}` : ''} ב-${money(i.basisText)}`;
   return {
     land:
       landArea === null
         ? 'לא הוזן'
-        : `${formatNumber(landArea, landArea % 1 === 0 ? 0 : 2)} מ״ר · ${formatNumber(result?.rights.apartmentEquivalents ?? 0, 2)} זכויות${i.lotId ? ` · מגרש ${i.lotId}` : ''}`,
+        : `${formatNumber(landArea, landArea % 1 === 0 ? 0 : 2)} מ״ר · ${formatNumber(result?.rights.apartmentEquivalents ?? 0, 2)} זכויות${i.lotId ? ` · מגרש ${i.lotId}` : ''} · ${purchase}`,
     capital: money(i.capitalText),
     repayment:
       i.repaymentMode === 'none'
@@ -543,16 +553,11 @@ export function describeAnswers(engine: DecisionEngine) {
             : `עד ${formatCurrency(Number(i.repaymentText))} בחודש`,
     goal: GOAL_LABELS[i.goal],
     terms: `קומבינציה ${pct(i.combinationPct)} (${ARRANGEMENT_SHORT[i.taxArrangement]}) · רווח יזמי ${pct(i.developerMarkup)}`,
-    tax: [
-      {
-        yes: 'הדירה שתקבלו תהיה הדירה היחידה שלכם',
-        no: 'הדירה שתקבלו תהיה דירה נוספת (יש לכם כבר דירה)',
-        replacement: 'הדירה שתקבלו תחליף את הדירה הנוכחית',
-        unknown: 'דירה יחידה: עוד לא ידוע',
-      }[i.soleHome],
-      i.basisText === ''
-        ? 'מחיר רכישת הקרקע: לא ידוע'
-        : `הקרקע נרכשה${i.acquisitionYearText ? ` בשנת ${i.acquisitionYearText}` : ''} ב-${money(i.basisText)}`,
-    ].join(' · '),
+    tax: {
+      yes: 'הדירה שתקבלו תהיה הדירה היחידה שלכם',
+      no: 'הדירה שתקבלו תהיה דירה נוספת (יש לכם כבר דירה)',
+      replacement: 'הדירה שתקבלו תחליף את הדירה הנוכחית',
+      unknown: 'דירה יחידה: עוד לא ידוע',
+    }[i.soleHome],
   };
 }

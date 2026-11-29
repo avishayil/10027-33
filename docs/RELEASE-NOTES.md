@@ -1,5 +1,32 @@
 # Release notes
 
+## 1.0.0-rc.14 (2026-11-29) — fewer questions, only the numbers
+
+**For owners**
+- **One step less.** The "תנאים" step is gone. The questions assume the usual terms (a gross deal, the default
+  combination % and developer profit). You can change them only in the advanced view.
+- **What you paid for the land is now asked on the first step**, next to how much land you have. The tax step keeps only
+  "will it be your only home?".
+- **Own money vs. mortgage, said plainly.** Your own money (הון עצמי) pays the taxes (betterment levy, capital-gains
+  tax, VAT, purchase tax), which come before there is an apartment. A mortgage pays only for the building. The
+  "what your own money unlocks" ladder was removed.
+- **One checkbox at the end.** "I understand this is an estimate" and "save my answers in this browser" are now one
+  box on the summary, and you need to tick it to see the results.
+- **Calmer results.** Each option shows only the numbers: what you end up with, the money from you, the risk and the
+  money timeline. The breakdowns (give vs. get, how it works, where the money goes, where the rights go, why a loan)
+  are in the advanced view.
+- **"Other ways to get the same apartment" was removed** (including the construction-services ways listed there in
+  rc.12).
+- **The money timeline looks the same on every option:** across on wide screens, down on phones and tablets.
+- **One money timeline, with every payment in it.** "על מה הכסף יוצא" is gone. Each step of the timeline now lists
+  what you pay then, line by line (betterment levy, capital-gains tax, VAT on construction services, purchase tax,
+  payments to the developer, the reserve), plus what you borrow and receive. A total line under it gives the same
+  figures as "כסף מכיסכם": payments, less the reserve returned, plus interest to delivery, split into loan and own
+  money. A loan drawn and repaid early is counted once, and interest added to the tax loan is part of the loan. The
+  advanced view no longer repeats the recommended route's timeline.
+- **No room counts.** Options now say "דירה קטנה" or "דירה גדולה" instead of "3 חד׳ / 5 חד׳". The real size is set
+  only in the agreement with the developer.
+
 ## 1.0.0-rc.13 (2026-11-28) — credit and licence
 
 **For owners**

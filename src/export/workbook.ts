@@ -15,7 +15,7 @@ import { approvalMonth, permitMonth } from '../domain/construction';
 import { mortgageCapacity } from '../domain/mortgage';
 import { rightsAllocation } from '../domain/rightsAllocation';
 import type { CommercialTerms, DecisionResult, LedgerEntry, ProjectConfig, StrategyResult, UserProfile } from '../domain/types';
-import { FEASIBILITY_LABELS, GOAL_LABELS, RISK_LABELS, riskLevel, strategyTitle } from '../optimizer/explain';
+import { apartmentSizes, FEASIBILITY_LABELS, GOAL_LABELS, RISK_LABELS, riskLevel, strategyTitle } from '../optimizer/explain';
 import { FAMILY_LABELS, FAMILY_OF, priorityRoutes } from '../optimizer/families';
 import { giveGet } from '../optimizer/visuals';
 import { ref, writeXlsx, xrange, xref, type CellInput, type CellSpec, type ChartSpec, type Fmt, type SheetSpec } from './xlsxWriter';
@@ -550,7 +550,7 @@ function dashboard(a: { x: ExportInput; top: ReturnType<typeof priorityRoutes>; 
   D.merge(0, 4, 11, 4);
   // Four key figures (linked to the routes sheet).
   const tiles: { label: string; f: string; v: number; fmt: Fmt; sub: string }[] = [
-    { label: 'דירות שלמות', f: rt(r, 'F'), v: r.metrics.wholeApartments, fmt: 'int', sub: r.plan.apartmentRooms.length ? r.plan.apartmentRooms.map((n) => `${n} חד׳`).join(' + ') : 'בסוף העסקה' },
+    { label: 'דירות שלמות', f: rt(r, 'F'), v: r.metrics.wholeApartments, fmt: 'int', sub: r.plan.apartmentRooms.length ? apartmentSizes(r.plan.apartmentRooms) : 'בסוף העסקה' },
     { label: 'כסף מכיסכם בסך הכול', f: rt(r, 'X'), v: giveGet(r, 0, 0).giveTotal, fmt: 'money', sub: `הון עצמי ${Math.round(giveGet(r, 0, 0).give.own).toLocaleString('he-IL')} + הלוואה ${Math.round(giveGet(r, 0, 0).give.loans).toLocaleString('he-IL')}` },
     { label: 'החזר חודשי', f: rt(r, 'I'), v: r.monthlyRepayment, fmt: 'money', sub: r.monthlyRepayment > 1 ? 'על המשכנתא, אחרי המסירה' : 'אין משכנתא חודשית' },
     { label: 'מצב נטו במסירה', f: rt(r, 'U'), v: r.delivery.netPosition, fmt: 'money', sub: r.priceDependency ? 'תלוי במחיר — תרחיש' : 'מחירי היום — לא כסף ביד' },

@@ -90,6 +90,7 @@ for (const width of [360, 390, 1280]) {
   if (await page.locator('.tour-card').count()) failures.push(at('Esc did not close the guide'));
   // Through the wizard to results (saving the answers, to test "forget").
   await page.locator('.wizard input').first().fill('167');
+  await page.getByRole('button', { name: 'לא יודעים / ירושה' }).click();
   const next = () => page.locator('.wizard-actions button[type=submit]').click();
   await next();
   await page.locator('.wizard input').first().fill('350000');
@@ -99,9 +100,6 @@ for (const width of [360, 390, 1280]) {
   await page.locator('.wizard input[type=radio]').first().check();
   await next();
   await page.getByText('כן, דירה יחידה').click();
-  await page.getByRole('button', { name: 'לא יודעים / ירושה' }).click();
-  await next();
-  await page.locator('.wizard .ack input').first().check();
   await next();
   await page.getByLabel(/לשמור את התשובות/).check();
   await next();

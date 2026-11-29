@@ -19,7 +19,6 @@ import {
   Percent,
   PiggyBank,
   Question,
-  Receipt,
   Scales,
   SealCheck,
   ShieldCheck,
@@ -34,7 +33,7 @@ import type { Goal } from '../../domain/types';
 import type { DealFamily } from '../../optimizer/families';
 import type { MilestoneId } from '../../optimizer/milestones';
 import type { RiskFactorId } from '../../optimizer/explain';
-import type { FlowKind, PocketId } from '../../optimizer/visuals';
+import type { FlowKind } from '../../optimizer/visuals';
 
 export const GOAL_ICONS: Record<Goal, Icon> = {
   balanced: Scales,
@@ -71,14 +70,6 @@ export const FLOW_ICONS: Record<FlowKind, Icon> = {
   held: MapTrifold,
   payment: Wallet,
   result: Key,
-};
-
-export const POCKET_ICONS: Record<PocketId, Icon> = {
-  capital_gains: Receipt,
-  services_vat: Receipt,
-  construction: Hammer,
-  purchase_tax: Receipt,
-  tax_loan: Bank,
 };
 
 export const RISK_ICONS: Record<RiskFactorId, Icon> = {

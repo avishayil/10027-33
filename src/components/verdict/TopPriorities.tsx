@@ -43,21 +43,7 @@ export function conditionText(c: RouteCondition, need?: FundingNeed | null): str
 }
 
 /** A whole apartment of another size depends on the project's inventory and allocation. */
-const SIZE_NOTE = 'לבדיקה מול היזם — תלוי במלאי הדירות ובהקצאה.';
-
-
-function shortStatus(v: RouteOption): string | null {
-  switch (v.kind) {
-    case 'fits':
-      return null;
-    case 'price':
-      return 'תלוי במחיר שעוד לא ידוע';
-    case 'short':
-      return v.additionalCapital === null ? 'לא מתאים ליכולת' : `חסרים כ-${formatCompactCurrency(v.additionalCapital)}`;
-    case 'none':
-      return v.r.assessment.commercial === 'negotiable' ? 'היזם צפוי לא להציע' : 'לא מתאים ליכולת';
-  }
-}
+const SIZE_NOTE = 'גודל הדירה ייקבע רק בהסכם עם היזם — תלוי במלאי הדירות ובהקצאה.';
 
 
 function noteFor(p: RouteOption, need?: FundingNeed | null): string | null {
@@ -181,7 +167,7 @@ function AskDeveloper({ result, availableCapital }: { result: DecisionResult; av
               ]
             : [{ id: 'terms', icon: Handshake, label: conditionText(c) ?? 'תנאי המסים' }]),
           ...(smaller && completion > 1
-            ? [{ id: 'smaller', icon: House, label: `לבדוק גם דירת 3 חדרים: השלמה של כ-${formatCompactCurrency(completion)} במקום למכור את החלק`, sub: SIZE_NOTE }]
+            ? [{ id: 'smaller', icon: House, label: `לבדוק גם דירה קטנה: השלמה של כ-${formatCompactCurrency(completion)} במקום למכור את החלק`, sub: SIZE_NOTE }]
             : []),
         ]}
       />
@@ -296,7 +282,7 @@ export function TopPriorities({
           note={noteFor(p, need)}
           explanation={plainExplanation(p.r, R, combinationPct)}
           hero={hero}
-          statusOf={shortStatus}
+          detailed={showAll}
           funding={need}
           monthly={profile?.maxMonthlyRepayment ?? null}
           areaSqm={result.rights.landAreaSqm}
@@ -382,8 +368,7 @@ export function TopPriorities({
         </>
       )}
       <p className="verdict-note">
-        עסקה אחת מכל סוג; דרכים שונות לשלם על אותה דירה מוצגות יחד. בלי הנחה על גודל דירה מבוקש. כיוון לבדיקה, לא אישור — הפירוט המלא, המסים והתנאים בתצוגה
-        המתקדמת.
+        עסקה אחת מכל סוג. בלי הנחה על גודל דירה מבוקש. כיוון לבדיקה, לא אישור — הפירוט המלא, החישובים, המסים והתנאים בתצוגה המתקדמת.
       </p>
     </section>
   );

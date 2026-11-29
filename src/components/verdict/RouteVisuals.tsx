@@ -1,21 +1,20 @@
 /**
  * The visual route summary (rc.4): the first option as a hero — what you end up with, the money timeline, your money,
- * loans and risk — and the other options as cards with the same parts. Every number is visible text; icons and
+ * loans and risk — and the other options as cards with the same parts. The breakdowns are in the advanced view only. Every number is visible text; icons and
  * pictograms illustrate it.
  */
 import { CaretDown, CheckCircle, Handshake, LockSimple, Question, XCircle } from '@phosphor-icons/react';
 import { useId } from 'react';
 import type { DecisionResult, ProjectConfig, StrategyResult } from '../../domain/types';
-import { debtLabel, RISK_LABELS, riskLevel, strategyTitle } from '../../optimizer/explain';
-import { FAMILY_LABELS, PAYMENT_METHOD, SERVICES_TYPES, type PriorityRoute, type RouteOption } from '../../optimizer/families';
+import { apartmentSizes, debtLabel, RISK_LABELS, riskLevel, strategyTitle } from '../../optimizer/explain';
+import { FAMILY_LABELS, PAYMENT_METHOD, type PriorityRoute, type RouteOption } from '../../optimizer/families';
 import { routeMilestones } from '../../optimizer/milestones';
-import { dealFlow, giveGet, outcomeOf, pocketItems, type FundingNeed, type PocketId } from '../../optimizer/visuals';
+import { dealFlow, giveGet, outcomeOf, type FundingNeed } from '../../optimizer/visuals';
 import { Term } from '../Term';
-import type { TermId } from '../../content/glossary';
 import { formatCompactCurrency, formatCurrency, formatNumber } from '../../utils/format';
 import { RightsFlow } from '../charts/outputs';
-import { Bank, Coins, FAMILY_ICONS, FLOW_ICONS, House, MapTrifold, POCKET_ICONS, Wallet } from '../charts/icons';
-import { IconFacts, IconStat, StepFlow, UnitPictogram } from '../charts/Pictogram';
+import { Bank, Coins, FAMILY_ICONS, FLOW_ICONS, House, MapTrifold, Wallet } from '../charts/icons';
+import { IconFacts, StepFlow, UnitPictogram } from '../charts/Pictogram';
 import { RiskMeter } from '../charts/RiskMeter';
 import { MilestoneTimeline } from '../charts/Timeline';
 
@@ -46,7 +45,7 @@ export function OutcomePicture({ r, big = false }: { r: StrategyResult; big?: bo
   const o = outcomeOf(r);
   const kept = o.fractionMode === 'kept' ? o.fraction : 0;
   const homes = o.wholeApartments + kept;
-  const rooms = o.rooms.length ? ` (${o.rooms.map((x) => `${x} חד׳`).join(' + ')})` : '';
+  const rooms = o.rooms.length ? ` (${apartmentSizes(o.rooms)})` : '';
   const parts: string[] = [];
   if (o.wholeApartments > 0) parts.push(`${o.wholeApartments === 1 ? 'דירה שלמה' : `${o.wholeApartments} דירות שלמות`}${rooms}`);
   if (kept > 1e-6) parts.push(`${formatNumber(kept, 2)} מדירה — בעלות משותפת, לא סחיר`);
@@ -78,7 +77,7 @@ export function OutcomePicture({ r, big = false }: { r: StrategyResult; big?: bo
  * money too, paid over time — split in a bar, with how the loan is repaid.
  */
 export function MoneyFromYou({ r }: { r: StrategyResult }) {
-  // One split everywhere: the loans you take, and your own money (which also covers the interest).
+  // One split everywhere (also on the timeline's total line): the loans you take, and your own money.
   const g = giveGet(r, 0, 0);
   const own = g.give.own;
   const loan = g.give.loans;
@@ -104,7 +103,6 @@ export function MoneyFromYou({ r }: { r: StrategyResult }) {
               <span>
                 <span className="sw mfy-own" aria-hidden="true" />
                 הון עצמי {formatCompactCurrency(own)}
-                {g.give.interest >= 1000 ? ` (כולל ריבית ${formatCompactCurrency(g.give.interest)})` : ''}
               </span>
               {loan > 1 && (
                 <span>
@@ -112,6 +110,7 @@ export function MoneyFromYou({ r }: { r: StrategyResult }) {
                   {debtLabel(r)} {formatCompactCurrency(loan)} — {repay}
                 </span>
               )}
+              {g.give.interest >= 1000 && <span className="mfy-interest">הסכום כולל ריבית עד המסירה: {formatCompactCurrency(g.give.interest)}</span>}
             </span>
           </>
         )}
@@ -120,59 +119,15 @@ export function MoneyFromYou({ r }: { r: StrategyResult }) {
   );
 }
 
+/** The timeline's total line: the same figures as "כסף מכיסכם". */
+export function timelineTotals(r: StrategyResult) {
+  const g = giveGet(r, 0, 0);
+  return { total: g.giveTotal, interest: g.give.interest, loans: g.give.loans, own: g.give.own };
+}
+
 /** All the money the household puts in (the apartments are shown in the outcome picture beside it). */
 function KeyStats({ r }: { r: StrategyResult }) {
   return <MoneyFromYou r={r} />;
-}
-
-const POCKET_TERM: Partial<Record<PocketId, TermId>> = { capital_gains: 'capital_gains', services_vat: 'services_vat', purchase_tax: 'purchase_tax', tax_loan: 'tax_loan', construction: 'construction_services' };
-
-function Pocket({ r }: { r: StrategyResult }) {
-  const items = pocketItems(r);
-  return (
-    <IconFacts
-      title="על מה הכסף יוצא"
-      items={items.map((x) => ({ id: x.id, icon: POCKET_ICONS[x.id], label: POCKET_TERM[x.id] ? <Term id={POCKET_TERM[x.id]!}>{x.label}</Term> : x.label, value: `כ-${formatCompactCurrency(x.amount)}`, sub: x.sub, tone: x.id === 'tax_loan' ? 'warn' : 'neutral' }))}
-    />
-  );
-}
-
-/** Other ways to pay for the same apartments, as mini cards. */
-function Variants({ main, variants, statusOf }: { main: RouteOption; variants: RouteOption[]; statusOf: (v: RouteOption) => string | null }) {
-  if (!variants.length) return null;
-  return (
-    <div className="variants">
-      <p className="variants-title">
-        דרכים אחרות להגיע לאותה דירה — כולל <Term id="construction_services" />
-      </p>
-      <ul>
-        {variants.map((v) => {
-          const r = v.r;
-          const diff = r.delivery.netPosition - main.r.delivery.netPosition;
-          const status = statusOf(v);
-          return (
-            <li key={r.id} className="variant">
-              <div className="variant-head">
-                <strong>
-                  {SERVICES_TYPES.has(r.strategyType) && <span className="variant-kind">שירותי בנייה · </span>}
-                  {PAYMENT_METHOD[r.strategyType] ?? strategyTitle(r)}
-                </strong>
-                <StatusPill p={v} />
-              </div>
-              {status && <p className="variant-note">{status}</p>}
-              <div className="variant-stats">
-                <IconStat icon={Wallet} tone="neutral" label="כסף מכיסכם בסך הכול" value={formatCompactCurrency(giveGet(r, 0, 0).giveTotal)} sub={giveGet(r, 0, 0).give.loans > 1 ? `מזה ${debtLabel(r)} ${formatCompactCurrency(giveGet(r, 0, 0).give.loans)} (${formatCurrency(r.monthlyRepayment)} לחודש)` : 'הכול הון עצמי'} />
-                {v.kind !== 'price' && !r.priceDependency && Math.abs(diff) >= 5000 && (
-                  <IconStat icon={Coins} tone={diff > 0 ? 'good' : 'bad'} label="לעומת המסלול הראשי" value={`${diff > 0 ? '▲' : '▼'} ${formatCompactCurrency(Math.abs(diff))}`} sub={diff > 0 ? 'יותר בסוף' : 'פחות בסוף'} />
-                )}
-              </div>
-              <RiskMeter r={r} compact />
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
 }
 
 export function RouteBody({
@@ -184,7 +139,7 @@ export function RouteBody({
   note,
   explanation,
   hero = false,
-  statusOf,
+  detailed = false,
   open,
   onToggle,
   collapsible = true,
@@ -210,7 +165,8 @@ export function RouteBody({
   /** The route in one or two plain sentences (under the step flow). */
   explanation: string;
   hero?: boolean;
-  statusOf: (v: RouteOption) => string | null;
+  /** The advanced view: also the breakdowns (give/get, how it works, where the money goes, the rights, the loan). */
+  detailed?: boolean;
 }) {
   const r = p.r;
   const FamilyIcon = FAMILY_ICONS[p.family];
@@ -270,7 +226,7 @@ export function RouteBody({
         )}
       </h3>
       <div id={bodyId} className="route-body" hidden={!open}>
-        {open && <RouteDetails p={p} R={R} combinationPct={combinationPct} config={config} note={note} explanation={explanation} hero={hero} statusOf={statusOf} funding={funding} monthly={monthly} areaSqm={areaSqm} />}
+        {open && <RouteDetails p={p} R={R} combinationPct={combinationPct} config={config} note={note} explanation={explanation} hero={hero} detailed={detailed} funding={funding} monthly={monthly} areaSqm={areaSqm} />}
       </div>
     </>
   );
@@ -284,7 +240,7 @@ function RouteDetails({
   note,
   explanation,
   hero,
-  statusOf,
+  detailed,
   funding,
   monthly,
   areaSqm,
@@ -297,12 +253,12 @@ function RouteDetails({
   note: string | null;
   explanation: string;
   hero: boolean;
-  statusOf: (v: RouteOption) => string | null;
+  detailed: boolean;
   funding: FundingNeed | null;
   monthly: number | null;
 }) {
   const r = p.r;
-  const flow = dealFlow(r, R, combinationPct);
+  const flow = detailed ? dealFlow(r, R, combinationPct) : [];
   const ms = routeMilestones(r, config);
   return (
     <>
@@ -333,20 +289,22 @@ function RouteDetails({
           <RiskMeter r={r} />
         </div>
       </div>
-      <GiveGetCard r={r} R={R} areaSqm={areaSqm} />
-      {funding && funding.gap > 0 && <FundingNeedCard need={funding} monthly={monthly} />}
-      <StepFlow label="איך זה עובד" steps={flow.map((s) => ({ id: s.id, icon: FLOW_ICONS[s.kind], label: s.label, value: s.value }))} />
-      <p className="route-explain">{explanation}</p>
       <figure className="viz" aria-label="ציר הזמן של הכסף" data-tour="timeline">
         <figcaption className="viz-head">
           <span className="viz-title">ציר הזמן של הכסף</span>
           <span className="viz-sub">מה משלמים, מקבלים ולווים — בכל שלב (מחירי היום)</span>
         </figcaption>
-        <MilestoneTimeline milestones={ms} compact={!hero} priceDependent={!!r.priceDependency} apartments={r.plan.wholeApartmentsRetained} monthlyAfter={r.monthlyRepayment} />
+        <MilestoneTimeline milestones={ms} priceDependent={!!r.priceDependency} apartments={r.plan.wholeApartmentsRetained} monthlyAfter={r.monthlyRepayment} totals={timelineTotals(r)} />
       </figure>
-      <Pocket r={r} />
-      <RightsFlow r={r} entitlement={R} title="לאן הולכות הזכויות" />
-      <Variants main={p} variants={p.variants} statusOf={statusOf} />
+      {detailed && (
+        <>
+          <GiveGetCard r={r} R={R} areaSqm={areaSqm} />
+          {funding && funding.gap > 0 && <FundingNeedCard need={funding} monthly={monthly} />}
+          <StepFlow label="איך זה עובד" steps={flow.map((s) => ({ id: s.id, icon: FLOW_ICONS[s.kind], label: s.label, value: s.value }))} />
+          <p className="route-explain">{explanation}</p>
+          <RightsFlow r={r} entitlement={R} title="לאן הולכות הזכויות" />
+        </>
+      )}
     </>
   );
 }
@@ -465,7 +423,7 @@ export function GiveGetCard({ r, R, areaSqm }: { r: StrategyResult; R: number; a
   const max = Math.max(g.giveTotal, g.getTotal, 1);
   const w = (x: number) => `${(Math.max(0, x) / max) * 100}%`;
   const give = [
-    { key: 'own', label: g.give.interest >= 1000 ? `הון עצמי (כולל ריבית ${formatCompactCurrency(g.give.interest)})` : 'הון עצמי', value: g.give.own, cls: 'gg-own' },
+    { key: 'own', label: 'הון עצמי', value: g.give.own, cls: 'gg-own' },
     { key: 'loans', label: 'הלוואות', value: g.give.loans, cls: 'gg-loan' },
   ].filter((x) => x.value >= 1000);
   const get = [
